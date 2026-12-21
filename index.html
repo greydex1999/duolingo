@@ -92,6 +92,14 @@ select{font-size:16px;padding:12px;border-radius:12px;border:2px solid var(--lin
 .speakmsg.warn{background:#fffbeb;border:1px solid #fde68a}
 .speakmsg.almost{background:var(--redbg);border:1px solid #fecaca}
 .scorebar{display:flex;justify-content:space-between;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-weight:850;margin-bottom:8px}
+.reviewcard{background:linear-gradient(135deg,#fff7ed,#ffedd5);border:2px solid #fed7aa;border-radius:20px;padding:16px;margin:4px 0 8px}
+.reviewcard h2{margin:0 0 4px;font-size:19px}.reviewcard p{margin:4px 0;color:#7c4a12;line-height:1.4}
+.reviewcard.done{background:var(--goodbg);border-color:#bbf7d0}.reviewcard.done p{color:var(--muted)}
+.dots{letter-spacing:2px;font-size:12px;color:var(--green2);white-space:nowrap}.dots .off{color:#cbd5d1}
+.duebadge{display:inline-block;background:#fee2e2;color:#b91c1c;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:900;margin-left:6px;vertical-align:middle}
+.soonbadge{display:inline-block;background:#fef3c7;color:#92400e;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:900;margin-left:6px;vertical-align:middle}
+.stars{color:var(--orange);font-size:15px;letter-spacing:2px}
+.wordmeta{margin-top:3px;font-size:12px;color:var(--muted)}
 @media(max-width:380px){.lessonwrap:nth-child(4n+2){transform:translateX(-44px)}.lessonwrap:nth-child(4n+4){transform:translateX(44px)}.stats{font-size:12px}.pill{padding:5px 7px}}
 </style>
 </head>
@@ -187,6 +195,8 @@ const DEX={
  hearts:["Hartjes op, even pauze. Oefenen kan altijd!","Rustig aan, morgen zijn je hartjes terug.","Geen paniek, herhalen levert hartjes op."],
  speakGood:["¡Perfecto! Dat klonk als een echte Spanjaard. 🎤","Muy bien uitgesproken, Mitchel!","Kijk, je mond leert het ook. ¡Excelente!"],
  speakAlmost:["Bijna! Luister nog eens en probeer opnieuw. 👂","Close! Nog een keer, rustig en duidelijk.","Net niet, maar je zit er dichtbij. ¡Otra vez!"],
+ reviewStart:["Herhalingstijd! Zo blijft het hangen. 🔁","Even de oude woorden wakker schudden.","Herhalen is waar het echte leren gebeurt. 💪"],
+ reviewDone:["Herhaling klaar, je geheugen zegt gracias! 🧠","Alles weer fris in je hoofd. ¡Muy bien!","Zo bouw je een streak én een woordenschat. 🔥"],
  tap:["¡Hola! Tik nog eens als je me mist. 🤖","Spaans leren is net fitness: elke dag een beetje.","¿Qué tal? Met mij gaat het excelente.","Wist je dat 'ojalá' uit het Arabisch komt?","¡Tú puedes! Jij kunt dit."]
 };
 let bubbleTimer=null;
@@ -203,7 +213,7 @@ document.getElementById('dexImg').addEventListener('click',()=>dexSay('tap'));
 /* ---------- State ---------- */
 const KEY="spaans-met-dex-v1";
 const todayStr=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
-function defaultState(){return{v:2,xp:0,hearts:5,heartsDate:todayStr(),streak:0,lastDay:null,dailyDate:todayStr(),dailyXp:0,goal:30,completed:{},mistakes:{},learned:{},speakCorrect:0,speakSessions:0}}
+function defaultState(){return{v:3,xp:0,hearts:5,heartsDate:todayStr(),streak:0,lastDay:null,dailyDate:todayStr(),dailyXp:0,goal:30,completed:{},mistakes:{},learned:{},speakCorrect:0,speakSessions:0,strength:{},mastery:{},reviewSessions:0,lastReviewDate:null}}
 let S;
 try{S=Object.assign(defaultState(),JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){S=defaultState()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -213,6 +223,78 @@ function rollDay(){
   if(S.heartsDate!==t){S.heartsDate=t;S.hearts=5}
   save();
 }
+/* ---------- Herhaling / spaced repetition ---------- */
+const INTERVALS=[0,1,3,7,14,30]; /* dagen tot volgende herhaling per sterkte-niveau 0-5 */
+function addDaysStr(dateStr,days){const d=new Date(dateStr+"T12:00:00");d.setDate(d.getDate()+days);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function daysBetween(a,b){return Math.round((new Date(b+"T12:00:00")-new Date(a+"T12:00:00"))/86400000)}
+function ensureItem(es,nl,sentence){
+  if(!S.strength[es])S.strength[es]={es,nl,sentence:!!sentence,level:0,good:0,wrong:0,last:null,due:todayStr(),lastWrong:null,lastLevelDate:null};
+  if(nl)S.strength[es].nl=nl;
+  if(sentence)S.strength[es].sentence=true;
+  return S.strength[es];
+}
+function migrateState(){
+  const d=defaultState();
+  for(const k in d)if(S[k]===undefined||S[k]===null)S[k]=d[k];
+  if(typeof S.strength!=='object')S.strength={};
+  if(typeof S.mastery!=='object')S.mastery={};
+  /* bestaande voortgang (v1/v2) omzetten naar sterkte-data */
+  Object.entries(S.learned||{}).forEach(([es,nl])=>{
+    if(!S.strength[es]){const it=ensureItem(es,nl,false);it.level=1;it.last=todayStr();it.due=addDaysStr(todayStr(),1)}
+  });
+  Object.entries(S.completed||{}).forEach(([id,info])=>{
+    const lesson=LESSON_BY_ID[id];if(!lesson)return;
+    const date=(info&&info.date)||todayStr();
+    lesson.words.forEach(([es,nl])=>{
+      if(!S.strength[es]){const it=ensureItem(es,nl,false);it.level=1;it.last=date;it.due=addDaysStr(date,1);S.learned[es]=nl}
+    });
+    lesson.sentences.forEach(([es,nl])=>{
+      if(!S.strength[es]){const it=ensureItem(es,nl,true);it.level=1;it.last=date;it.due=addDaysStr(date,1)}
+    });
+    if(!S.mastery[id])S.mastery[id]={plays:1,best:(info&&info.perfect)?2:1,lastDate:date};
+  });
+  Object.values(S.mistakes||{}).forEach(m=>{
+    if(m&&m.es){const it=ensureItem(m.es,m.nl,false);it.level=0;it.due=todayStr();it.wrong=Math.max(it.wrong,m.count||1)}
+  });
+  S.v=3;save();
+}
+function recordResult(q,ok){
+  if(!q||!q.es)return;
+  const it=ensureItem(q.es,q.nl,q.sentence),t=todayStr();
+  it.last=t;
+  if(ok){
+    it.good++;
+    if(it.lastWrong===t){
+      /* vandaag al fout gehad: morgen opnieuw, geen niveau erbij */
+      it.due=addDaysStr(t,1);
+    }else{
+      if(it.lastLevelDate!==t){it.level=Math.min(5,it.level+1);it.lastLevelDate=t}
+      it.due=addDaysStr(t,INTERVALS[it.level]);
+    }
+    if(S.mistakes[q.es])delete S.mistakes[q.es];
+  }else{
+    it.wrong++;it.lastWrong=t;
+    it.level=Math.max(0,it.level-1);
+    it.due=addDaysStr(t,1); /* fout = morgen herhalen */
+  }
+  save();
+}
+function effectiveLevel(it){
+  const over=daysBetween(it.due,todayStr());
+  if(over<=0)return it.level;
+  return Math.max(0,it.level-Math.ceil(over/7)); /* vergeetcurve: te laat = zwakker */
+}
+function dueItems(){
+  const t=todayStr();
+  return Object.values(S.strength).filter(it=>it.due<=t)
+    .sort((a,b)=>a.due.localeCompare(b.due)||effectiveLevel(a)-effectiveLevel(b)||b.wrong-a.wrong);
+}
+function weakItems(){
+  return Object.values(S.strength)
+    .sort((a,b)=>effectiveLevel(a)-effectiveLevel(b)||b.wrong-a.wrong||a.due.localeCompare(b.due));
+}
+function masteryStars(id){return (S.mastery[id]&&S.mastery[id].best)||0}
+migrateState();
 rollDay();
 function addXp(n){
   rollDay();
@@ -232,7 +314,7 @@ function renderStats(){
   document.getElementById('hearts').textContent=S.hearts;
   document.getElementById('goalText').textContent=S.dailyXp+" / "+S.goal+" XP";
   document.getElementById('goalFill').style.width=Math.min(100,S.dailyXp/S.goal*100)+"%";
-  const mc=Object.keys(S.mistakes).length;
+  const mc=dueItems().length;
   document.querySelectorAll('#tabs button').forEach(b=>{
     b.classList.toggle('active',b.dataset.tab===tab);
     const old=b.querySelector('.badge');if(old)old.remove();
@@ -272,41 +354,96 @@ function distractors(lesson,correct,side,seed){
   lesson.unit.lessons.forEach(l=>l.words.forEach(w=>{if(w[side]!==correct&&!pool.includes(w[side]))pool.push(w[side])}));
   return seededShuffle(pool,seed).slice(0,3);
 }
+function globalPool(sentence,side){
+  const seen=new Set(),pool=[];
+  ALL_LESSONS.forEach(l=>(sentence?l.sentences:l.words).forEach(w=>{
+    if(!seen.has(w[side])){seen.add(w[side]);pool.push(w[side])}
+  }));
+  return pool;
+}
+function makeQuestion(item,type,seed,extra){
+  const es=item.es,nl=item.nl,sentence=!!item.sentence;
+  const base={es,nl,sentence,itemKey:es,...(extra||{})};
+  const opts=(correct,side,sent)=>seededShuffle(
+    [correct,...seededShuffle(globalPool(sent,side).filter(x=>x!==correct),seed).slice(0,3)],seed+3);
+  if(type==='mc-nl')return{...base,type:'mc',dir:'es-nl',prompt:es,answer:nl,options:opts(nl,1,sentence)};
+  if(type==='mc-es')return{...base,type:'mc',dir:'nl-es',prompt:nl,answer:es,options:opts(es,0,sentence)};
+  if(type==='listen')return{...base,type:'listen',answer:nl,options:opts(nl,1,sentence)};
+  if(type==='type')return{...base,type:'type',prompt:nl,answer:es};
+  if(type==='build')return{...base,type:'build',prompt:nl,answer:es};
+  if(type==='speak')return{...base,type:'speak',prompt:es,answer:es};
+  return{...base,type:'mc',dir:'es-nl',prompt:es,answer:nl,options:opts(nl,1,sentence)};
+}
+function previousReviewItems(lesson,count){
+  const idx=ALL_LESSONS.findIndex(l=>l.id===lesson.id);
+  if(idx<=0)return[];
+  const current=new Set([...lesson.words,...lesson.sentences].map(x=>x[0]));
+  const seen=new Set(),items=[];
+  ALL_LESSONS.slice(0,idx).forEach(l=>{
+    l.words.forEach(([es,nl])=>{if(!seen.has(es)&&!current.has(es)){seen.add(es);items.push({es,nl,sentence:false})}});
+    l.sentences.forEach(([es,nl])=>{if(!seen.has(es)&&!current.has(es)){seen.add(es);items.push({es,nl,sentence:true})}});
+  });
+  /* zwakste en meest urgente oude items eerst, daarna de rest */
+  const score=it=>{
+    const st=S.strength[it.es];
+    if(S.mistakes[it.es])return -100;
+    if(!st)return 0;
+    return effectiveLevel(st)*10+(st.due<=todayStr()?-50:0)-Math.min(st.wrong,5);
+  };
+  const seed=lesson.id.split('').reduce((a,c)=>a+c.charCodeAt(0),0)+(+todayStr().replace(/-/g,'')%997);
+  return seededShuffle(items,seed).sort((a,b)=>score(a)-score(b)).slice(0,count);
+}
 function buildQuestions(lesson){
-  const w=lesson.words,s=lesson.sentences,qs=[];
-  const mc=(pair,dir,seed)=>({type:'mc',dir,es:pair[0],nl:pair[1],
-    prompt:dir==='es-nl'?pair[0]:pair[1],
-    answer:dir==='es-nl'?pair[1]:pair[0],
-    options:seededShuffle([dir==='es-nl'?pair[1]:pair[0],...distractors(lesson,dir==='es-nl'?pair[1]:pair[0],dir==='es-nl'?1:0,seed)],seed+3)});
-  qs.push(mc(w[0],'es-nl',11));
-  qs.push(mc(w[1],'nl-es',22));
-  qs.push({type:'listen',es:w[2][0],nl:w[2][1],answer:w[2][1],
-    options:seededShuffle([w[2][1],...distractors(lesson,w[2][1],1,33)],36)});
-  qs.push({type:'type',es:w[3][0],nl:w[3][1],prompt:w[3][1],answer:w[3][0]});
-  qs.push({type:'build',sentence:true,es:s[0][0],nl:s[0][1],prompt:s[0][1],answer:s[0][0]});
-  qs.push({type:'speak',sentence:true,es:s[0][0],nl:s[0][1],prompt:s[0][0],answer:s[0][0]});
-  qs.push(mc(w[4],'es-nl',44));
-  qs.push(mc(w[5],'nl-es',55));
-  qs.push({type:'build',sentence:true,es:s[1][0],nl:s[1][1],prompt:s[1][1],answer:s[1][0]});
-  qs.push({type:'type',es:w[0][0],nl:w[0][1],prompt:w[0][1],answer:w[0][0]});
-  qs.push({type:'listen',sentence:true,es:s[2][0],nl:s[2][1],answer:s[2][1],
-    options:seededShuffle([s[2][1],...seededShuffle(lesson.unit.lessons.flatMap(l=>l.sentences.map(x=>x[1])).filter(x=>x!==s[2][1]),66).slice(0,3)],69)});
+  const w=lesson.words.map(([es,nl])=>({es,nl,sentence:false}));
+  const sn=lesson.sentences.map(([es,nl])=>({es,nl,sentence:true}));
+  /* dezelfde woorden keren terug in andere vormen: herkennen -> luisteren -> typen/bouwen/spreken */
+  const qs=[
+    makeQuestion(w[0],'mc-nl',11),
+    makeQuestion(w[1],'mc-es',22),
+    makeQuestion(w[2],'listen',33),
+    makeQuestion(w[3],'type',44),
+    makeQuestion(sn[0],'build',55),
+    makeQuestion(sn[0],'speak',66),
+    makeQuestion(w[4],'mc-nl',77),
+    makeQuestion(w[5],'mc-es',88),
+    makeQuestion(sn[1],'build',99),
+    makeQuestion(w[0],'type',111),
+    makeQuestion(sn[2],'listen',133),
+    makeQuestion(w[5],'type',144),
+    makeQuestion(sn[1],'speak',155)
+  ];
+  /* 2-3 herhalingsvragen uit eerdere lessen, vooral zwakke items */
+  const review=previousReviewItems(lesson,3);
+  const rtypes=['mc-nl','type','listen'];
+  const rqs=review.map((it,i)=>{
+    let type=rtypes[i%rtypes.length];
+    if(it.sentence&&type==='type')type='build';
+    if(!it.sentence&&type==='listen'&&i===2)type='mc-es';
+    return makeQuestion(it,type,200+i*17,{reviewOld:true});
+  });
+  if(rqs[0])qs.splice(4,0,rqs[0]);
+  if(rqs[1])qs.splice(9,0,rqs[1]);
+  if(rqs[2])qs.push(rqs[2]);
+  if(!rqs.length)qs.push(makeQuestion(w[2],'mc-es',122)); /* les 1: extra herhaling in plaats van oude stof */
   return qs;
 }
-function buildReviewQuestions(){
-  const items=Object.values(S.mistakes);
-  const source=items.length?items:Object.entries(S.learned).map(([es,nl])=>({es,nl}));
-  const picked=seededShuffle(source,Date.now()%100000).slice(0,10);
-  const allWords=ALL_LESSONS.flatMap(l=>l.words);
-  return picked.map((it,i)=>{
-    if(i%3===2)return{type:'type',es:it.es,nl:it.nl,prompt:it.nl,answer:it.es,review:true};
-    const dir=i%2===0?'es-nl':'nl-es';
-    const side=dir==='es-nl'?1:0,correct=dir==='es-nl'?it.nl:it.es;
-    const pool=[...new Set(allWords.map(w=>w[side]).filter(x=>x!==correct))];
-    return{type:'mc',dir,es:it.es,nl:it.nl,prompt:dir==='es-nl'?it.es:it.nl,answer:correct,
-      options:seededShuffle([correct,...seededShuffle(pool,Date.now()%9999+i).slice(0,3)],i+5),review:true};
+function questionsForItems(items,seedBase){
+  const wordTypes=['mc-nl','type','listen','mc-es'];
+  const sentTypes=['build','listen','speak','mc-nl'];
+  return items.map((it,i)=>{
+    const types=it.sentence?sentTypes:wordTypes;
+    return makeQuestion(it,types[i%types.length],seedBase+i*13,{review:true});
   });
 }
+function buildDailyQuestions(){
+  return questionsForItems(dueItems().slice(0,12),Date.now()%100000);
+}
+function buildWeakQuestions(){
+  const weak=weakItems().filter(it=>effectiveLevel(it)<=2||S.mistakes[it.es]);
+  const items=(weak.length?weak:weakItems()).slice(0,10);
+  return questionsForItems(items,Date.now()%99991);
+}
+function buildReviewQuestions(){return buildWeakQuestions()}
 
 /* ---------- Schermen ---------- */
 let tab='learn';
@@ -316,20 +453,41 @@ function render(){
   const el=$('#screen');
   if(tab==='learn'){
     let idx=0,html='';
+    const due=dueItems(),known=Object.keys(S.strength).length;
+    if(due.length){
+      html+='<div class="reviewcard"><h2>🔁 Herhaling van vandaag</h2>'
+        +'<p><b>'+due.length+'</b> woord'+(due.length===1?'':'en')+' en zinnen zijn aan de beurt om te herhalen. '
+        +'Zo blijft het hangen, net als bij Duolingo.</p>'
+        +'<button class="bigbtn orange" id="dailyBtn">Start herhaling · +XP</button></div>';
+    }else if(known){
+      html+='<div class="reviewcard done"><h2>✅ Alles bijgewerkt</h2>'
+        +'<p>Er is vandaag niets aan de beurt. Kom morgen terug voor nieuwe herhaling, '
+        +'of oefen extra met je zwakste woorden.</p>'
+        +'<button class="bigbtn ghost" id="weakBtn">Extra oefenen: zwakke woorden</button></div>';
+    }else{
+      html+='<div class="reviewcard done"><h2>🔁 Herhaling</h2>'
+        +'<p>Doe je eerste les, dan plant Dex automatisch herhaling in: morgen, over 3 dagen, '
+        +'over een week… zo onthoud je het echt.</p></div>';
+    }
     UNITS.forEach(u=>{
       html+='<div class="unit'+(u.orange?' orange':'')+'"><h2>'+u.icon+' '+esc(u.title)+'</h2><p>'+esc(u.desc)+'</p></div><div class="path">';
       u.lessons.forEach(l=>{
         const done=!!S.completed[l.id],unlocked=isUnlocked(idx);
         const cls=done?'done':(unlocked?'current':'locked');
+        const stars=masteryStars(l.id);
+        const starHtml=done?'<div class="stars">'+'★'.repeat(stars)+'<span style="color:#d6e4de">'+'★'.repeat(3-stars)+'</span></div>':'';
         html+='<div class="lessonwrap"><button class="node '+cls+'" data-lesson="'+l.id+'" '+(unlocked?'':'disabled')+' aria-label="'+esc(l.title)+'">'+(done?'✓':(unlocked?l.icon:'🔒'))+'</button>'
-          +'<div class="ltitle">'+esc(l.title)+'</div><div class="lmeta">'+(done?'Voltooid ⭐':(unlocked?'Tik om te starten':'Nog vergrendeld'))+'</div></div>';
+          +'<div class="ltitle">'+esc(l.title)+'</div>'+starHtml
+          +'<div class="lmeta">'+(done?'Voltooid · tik om opnieuw te spelen (+XP)':(unlocked?'Tik om te starten':'Nog vergrendeld'))+'</div></div>';
         idx++;
       });
       html+='</div>';
     });
-    html+='<div class="version">Versie 2 · 21 december 2026</div>';
+    html+='<div class="version">Versie 3 · 21 december 2026</div>';
     el.innerHTML=html;
     el.querySelectorAll('[data-lesson]').forEach(b=>b.addEventListener('click',()=>startLesson(b.dataset.lesson)));
+    const db=$('#dailyBtn');if(db)db.addEventListener('click',startDailyReview);
+    const wb=$('#weakBtn');if(wb)wb.addEventListener('click',startWeakPractice);
   }
   else if(tab==='speak'){
     const items=speakPracticeItems();
@@ -340,29 +498,55 @@ function render(){
       +'<p><b>'+items.length+'</b> zinnen klaar om te oefenen</p>'
       +'<button class="bigbtn orange" id="speakBtn">🎤 Start spreken</button>'
       +(getSpeechRec()?'':'<p class="muted">Let op: microfoonherkenning werkt niet in deze browser. Open de app in Safari op je iPhone, of gebruik de zelfcheck-knop in de oefening.</p>')
-      +'</div><div class="version">Versie 2 · 21 december 2026</div>';
+      +'</div><div class="version">Versie 3 · 21 december 2026</div>';
     $('#speakBtn').addEventListener('click',startSpeakPractice);
   }
   else if(tab==='review'){
-    const n=Object.keys(S.mistakes).length;
+    const due=dueItems(),weak=weakItems().filter(it=>effectiveLevel(it)<=2||S.mistakes[it.es]);
+    const known=Object.keys(S.strength).length;
     el.innerHTML='<div class="card center"><div class="huge">🔁</div><h2>Herhalen</h2>'
-      +(n?'<p class="muted">Je hebt <b>'+n+'</b> woord'+(n===1?'':'en')+' om te herhalen. Goed antwoorden haalt ze van de lijst en levert hartjes op.</p>'
-          :'<p class="muted">Geen fouten om te herhalen. Oefen gerust met woorden die je al geleerd hebt.</p>')
-      +'<button class="bigbtn orange" id="reviewBtn">Start herhaling</button></div>'
-      +'<div class="version">Versie 2 · 21 december 2026</div>';
-    $('#reviewBtn').addEventListener('click',startReview);
+      +'<p class="muted">Dex plant herhaling slim in: eerst morgen, dan over 3 dagen, '
+      +'een week, twee weken… Goed antwoorden schuift het verder weg, een fout haalt het naar morgen.</p></div>'
+      +(due.length
+        ?'<div class="reviewcard"><h2>📅 Vandaag aan de beurt: '+due.length+'</h2>'
+          +'<p>Een korte mix van meerkeuze, typen, luisteren, bouwen en spreken. Levert XP op voor je dagdoel.</p>'
+          +'<button class="bigbtn orange" id="dailyBtn">Start herhaling van vandaag</button></div>'
+        :'<div class="reviewcard done"><h2>✅ Alles bijgewerkt</h2>'
+          +'<p>'+(known?'Er is vandaag niets aan de beurt. Morgen staat er weer herhaling klaar.':'Doe eerst een les, dan verschijnt hier je herhaling.')+'</p></div>')
+      +'<div class="card"><h3>💪 Zwakke woorden</h3>'
+      +'<p class="muted">'+(weak.length?'Je hebt <b>'+weak.length+'</b> zwakke woorden en zinnen. Dex pakt automatisch de zwakste eerst. Goed antwoorden levert ook hartjes op.'
+        :(known?'Geen zwakke woorden, sterk bezig! Je kunt nog wel extra oefenen met alles wat je kent.':'Nog niets geleerd.'))+'</p>'
+      +'<button class="bigbtn" id="weakBtn" '+(known?'':'disabled')+'>Oefen zwakke woorden</button></div>'
+      +'<div class="version">Versie 3 · 21 december 2026</div>';
+    const db=$('#dailyBtn');if(db)db.addEventListener('click',startDailyReview);
+    const wb=$('#weakBtn');if(wb)wb.addEventListener('click',startWeakPractice);
   }
   else if(tab==='words'){
     const entries=Object.entries(S.learned);
     el.innerHTML='<h2>📖 Mijn woorden ('+entries.length+')</h2>'
       +(entries.length?'<input type="text" class="search" id="wordSearch" placeholder="Zoek een woord…"><div id="wordList"></div>'
         :'<div class="card center"><div class="huge">🌱</div><p class="muted">Nog geen woorden geleerd. Doe je eerste les, dan verschijnen ze hier.</p></div>')
-      +'<div class="version">Versie 2 · 21 december 2026</div>';
+      +'<div class="version">Versie 3 · 21 december 2026</div>';
     if(entries.length){
       const draw=q=>{
-        const list=entries.filter(([es,nl])=>!q||norm(es).includes(norm(q))||norm(nl).includes(norm(q)));
-        $('#wordList').innerHTML=list.length?list.map(([es,nl])=>'<div class="word"><div><b>'+esc(es)+'</b><small>'+esc(nl)+'</small></div><button data-say="'+esc(es)+'" aria-label="Uitspraak">🔊</button></div>').join('')
-          :'<p class="muted center">Niets gevonden.</p>';
+        const t=todayStr();
+        const list=entries.filter(([es,nl])=>!q||norm(es).includes(norm(q))||norm(nl).includes(norm(q)))
+          .sort((a,b)=>{
+            const ia=S.strength[a[0]],ib=S.strength[b[0]];
+            const da=ia&&ia.due<=t?0:1,db=ib&&ib.due<=t?0:1;
+            if(da!==db)return da-db;
+            return (ia?effectiveLevel(ia):0)-(ib?effectiveLevel(ib):0);
+          });
+        $('#wordList').innerHTML='<p class="muted">Puntjes = hoe sterk je het woord kent. Zwakste en vandaag-herhalen staan bovenaan.</p>'
+          +(list.length?list.map(([es,nl])=>{
+            const it=S.strength[es],lv=it?effectiveLevel(it):0;
+            const dots='<span class="dots">'+'●'.repeat(lv)+'<span class="off">'+'●'.repeat(5-lv)+'</span></span>';
+            const badge=it?(it.due<=t?'<span class="duebadge">vandaag herhalen</span>'
+              :(it.due===addDaysStr(t,1)?'<span class="soonbadge">morgen</span>':'')):'';
+            return '<div class="word"><div><b>'+esc(es)+'</b>'+badge+'<small>'+esc(nl)+'</small>'
+              +'<div class="wordmeta">'+dots+' sterkte '+lv+'/5</div></div>'
+              +'<button data-say="'+esc(es)+'" aria-label="Uitspraak">🔊</button></div>';
+          }).join(''):'<p class="muted center">Niets gevonden.</p>');
         $('#wordList').querySelectorAll('[data-say]').forEach(b=>b.addEventListener('click',()=>speak(b.dataset.say)));
       };
       draw('');
@@ -372,7 +556,7 @@ function render(){
   else{
     const done=Object.keys(S.completed).length;
     el.innerHTML='<div class="card"><h2>👤 Mijn voortgang</h2>'
-      +'<p>⭐ '+S.xp+' XP totaal<br>🔥 '+S.streak+' dag'+(S.streak===1?'':'en')+' streak<br>📚 '+done+' van '+ALL_LESSONS.length+' lessen voltooid<br>📖 '+Object.keys(S.learned).length+' woorden geleerd<br>🎤 '+(S.speakCorrect||0)+' zin'+((S.speakCorrect||0)===1?'':'nen')+' goed uitgesproken</p></div>'
+      +'<p>⭐ '+S.xp+' XP totaal<br>🔥 '+S.streak+' dag'+(S.streak===1?'':'en')+' streak<br>📚 '+done+' van '+ALL_LESSONS.length+' lessen voltooid<br>📖 '+Object.keys(S.learned).length+' woorden geleerd<br>🔁 '+(S.reviewSessions||0)+' herhaalsessies gedaan · '+dueItems().length+' vandaag aan de beurt<br>🎤 '+(S.speakCorrect||0)+' zin'+((S.speakCorrect||0)===1?'':'nen')+' goed uitgesproken</p></div>'
       +'<div class="card"><h3>🎯 Dagdoel</h3><select id="goalSel">'
       +[10,20,30,50].map(g=>'<option value="'+g+'"'+(S.goal===g?' selected':'')+'>'+g+' XP per dag</option>').join('')
       +'</select></div>'
@@ -382,7 +566,7 @@ function render(){
       +'<input type="file" id="importFile" accept="application/json,.json" style="display:none"></div>'
       +'<div class="card"><h3>📱 Op beginscherm zetten</h3><p class="muted">Open deze pagina in Safari, tik op Delen en kies “Zet op beginscherm”. Open de app daarna altijd via dat icoon.</p></div>'
       +'<button class="bigbtn ghost" id="resetBtn">Voortgang wissen</button>'
-      +'<div class="version">Spaans met Dex · Versie 2 · 21 december 2026</div>';
+      +'<div class="version">Spaans met Dex · Versie 3 · 21 december 2026</div>';
     $('#goalSel').addEventListener('change',e=>{S.goal=+e.target.value;save();renderStats()});
     $('#exportBtn').addEventListener('click',()=>{
       const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
@@ -396,7 +580,7 @@ function render(){
         try{
           const data=JSON.parse(t);
           if(typeof data!=='object'||!data||!('xp' in data))throw new Error('ongeldig');
-          S=Object.assign(defaultState(),data);rollDay();save();render();
+          S=Object.assign(defaultState(),data);migrateState();rollDay();save();render();
           alert('Voortgang geïmporteerd. ¡Bienvenido de vuelta!');
         }catch(err){alert('Dit bestand kon ik niet lezen. Kies een eerder geëxporteerd JSON-bestand.')}
       });
@@ -415,15 +599,22 @@ function startLesson(id){
   if(S.hearts<=0){heartsOverlay(()=>{S.hearts=5;save();startLesson(id)});return}
   const lesson=LESSON_BY_ID[id];
   const qs=buildQuestions(lesson);
-  session={kind:'lesson',lesson,queue:qs,total:qs.length,done:0,correct:0,mistakes:0,skipped:0,goodStreak:0,selected:null,built:[],checked:false};
+  session={kind:'lesson',lesson,replay:!!S.completed[id],queue:qs,total:qs.length,done:0,correct:0,mistakes:0,skipped:0,goodStreak:0,selected:null,built:[],checked:false};
   openLesson();dexSay('start');
 }
-function startReview(){
-  const qs=buildReviewQuestions();
-  if(!qs.length){alert('Doe eerst een les, dan kun je hier herhalen.');return}
-  session={kind:'review',lesson:null,queue:qs,total:qs.length,done:0,correct:0,mistakes:0,skipped:0,goodStreak:0,selected:null,built:[],checked:false};
-  openLesson();dexSay('start');
+function startDailyReview(){
+  const qs=buildDailyQuestions();
+  if(!qs.length){alert('Er is vandaag niets aan de beurt. Alles bijgewerkt!');return}
+  session={kind:'daily',lesson:null,queue:qs,total:qs.length,done:0,correct:0,mistakes:0,skipped:0,goodStreak:0,selected:null,built:[],checked:false};
+  openLesson();dexSay('reviewStart');
 }
+function startWeakPractice(){
+  const qs=buildWeakQuestions();
+  if(!qs.length){alert('Doe eerst een les, dan kun je hier oefenen.');return}
+  session={kind:'weak',lesson:null,queue:qs,total:qs.length,done:0,correct:0,mistakes:0,skipped:0,goodStreak:0,selected:null,built:[],checked:false};
+  openLesson();dexSay('reviewStart');
+}
+function startReview(){startWeakPractice()}
 function speakPracticeItems(){
   const doneLessons=ALL_LESSONS.filter(l=>S.completed[l.id]);
   const pool=doneLessons.length?ALL_LESSONS.filter((l,i)=>S.completed[l.id]||isUnlocked(i)):[ALL_LESSONS[0]];
@@ -465,7 +656,7 @@ function heartsOverlay(onRestart){
     +'<button class="bigbtn orange" id="ovReview">🔁 Oefenen voor hartjes</button>'
     +'<button class="bigbtn ghost" id="ovRestart">Les opnieuw beginnen</button>'
     +'<button class="bigbtn ghost" id="ovStop">Stoppen, morgen verder</button></div></div>';
-  $('#ovReview').addEventListener('click',()=>{$('#overlay').innerHTML='';closeLesson();tab='review';render();startReview()});
+  $('#ovReview').addEventListener('click',()=>{$('#overlay').innerHTML='';closeLesson();tab='review';render();startWeakPractice()});
   $('#ovRestart').addEventListener('click',()=>{$('#overlay').innerHTML='';if(onRestart)onRestart()});
   $('#ovStop').addEventListener('click',()=>{$('#overlay').innerHTML='';closeLesson()});
 }
@@ -581,6 +772,7 @@ function finishSpeakQuestion(heard,selfCheck){
   session.checked=true;
   stopRec();
   session.correct++;session.goodStreak++;
+  recordResult(q,true);
   S.speakCorrect=(S.speakCorrect||0)+1;
   if(session.goodStreak>0&&session.goodStreak%3===0)dexSay('streak3');else dexSay('speakGood');
   save();renderStats();
@@ -675,11 +867,11 @@ function checkAnswer(){
   session.checked=true;
   const ok=norm(given)===norm(q.answer);
   const foot=$('#lessonFooter');
+  recordResult(q,ok);
   if(ok){
     session.correct++;session.goodStreak++;
     if(!q.sentence)S.learned[q.es]=q.nl;
-    if(q.review&&S.mistakes[q.es])delete S.mistakes[q.es];
-    if(session.kind==='review'&&session.correct%3===0&&S.hearts<5){S.hearts++}
+    if((session.kind==='weak'||session.kind==='daily'||session.kind==='review')&&session.correct%3===0&&S.hearts<5){S.hearts++}
     if(session.goodStreak>0&&session.goodStreak%3===0)dexSay('streak3');
     foot.className='footer good';
     foot.innerHTML='<div class="feedback">✅ ¡Muy bien!</div><div class="explain"><b>'+esc(q.es)+'</b> = '+esc(q.nl)
@@ -693,9 +885,9 @@ function checkAnswer(){
     foot.className='footer bad';
     foot.innerHTML='<div class="feedback">❌ Bijna!</div><div class="explain">Het juiste antwoord is <b>'+esc(q.answer)+'</b>.'
       +'<br><b>'+esc(q.es)+'</b> = '+esc(q.nl)
-      +(session.kind==='lesson'&&!q.repeated?'<br>Deze vraag komt aan het einde nog een keer terug.':'')+'</div>'
+      +(!q.repeated&&session.kind!=='speak'?'<br>Deze vraag komt aan het einde nog een keer terug, en morgen in je herhaling.':'')+'</div>'
       +'<button class="bigbtn orange" id="nextBtn">Begrepen, door</button>';
-    if(session.kind==='lesson'&&!q.repeated){
+    if(session.kind!=='speak'&&!q.repeated){
       session.queue.push({...q,repeated:true});
       session.total++;
     }
@@ -709,21 +901,50 @@ function finishSession(){
   stopRec();
   const isLesson=session.kind==='lesson';
   const isSpeak=session.kind==='speak';
+  const isDaily=session.kind==='daily';
+  const isWeak=session.kind==='weak'||session.kind==='review';
   const perfect=session.mistakes===0&&!(session.skipped>0);
-  const xp=isLesson?(perfect?12:10):(isSpeak?Math.min(5,session.correct):5);
-  if(isSpeak){S.speakSessions=(S.speakSessions||0)+1;save()}
+  let xp=0;
+  if(isLesson)xp=session.replay?(perfect?8:5):(perfect?12:10);
+  else if(isSpeak)xp=Math.min(5,session.correct);
+  else if(isDaily)xp=Math.min(12,session.correct);
+  else if(isWeak)xp=Math.min(10,session.correct);
+  if(isSpeak){S.speakSessions=(S.speakSessions||0)+1}
+  if(isDaily||isWeak){S.reviewSessions=(S.reviewSessions||0)+1;S.lastReviewDate=todayStr()}
+  let stars=0;
   if(isLesson){
     S.completed[session.lesson.id]={date:todayStr(),xp,perfect};
-    session.lesson.words.forEach(([es,nl])=>{S.learned[es]=nl});
-    save();
+    session.lesson.words.forEach(([es,nl])=>{
+      S.learned[es]=nl;
+      const it=ensureItem(es,nl,false);
+      if(it.level<1&&it.lastWrong!==todayStr()){it.level=1;it.due=addDaysStr(todayStr(),1)}
+    });
+    session.lesson.sentences.forEach(([es,nl])=>{
+      const it=ensureItem(es,nl,true);
+      if(it.level<1&&it.lastWrong!==todayStr()){it.level=1;it.due=addDaysStr(todayStr(),1)}
+    });
+    const m=S.mastery[session.lesson.id]||{plays:0,best:0};
+    m.plays++;m.lastDate=todayStr();
+    const candidate=perfect?(m.plays>=2?3:2):(m.plays>=3?2:1);
+    m.best=Math.max(m.best,candidate);stars=m.best;
+    S.mastery[session.lesson.id]=m;
   }
+  save();
   if(xp>0)addXp(xp);else renderStats();
-  dexSay('done');
+  dexSay(isDaily||isWeak?'reviewDone':'done');
   $('#lessonFill').style.width='100%';
+  const title=isLesson?(session.replay?'Les opnieuw voltooid!':'Les voltooid!')
+    :(isSpeak?'Spreken klaar!':(isDaily?'Herhaling van vandaag klaar!':'Zwakke woorden geoefend!'));
+  const dueLeft=dueItems().length;
   $('#lessonBody').innerHTML='<div class="center" style="padding-top:36px"><div class="huge">'+(perfect?'🏆':'🎉')+'</div>'
-    +'<h2>'+(isLesson?'Les voltooid!':(isSpeak?'Spreken klaar!':'Herhaling klaar!'))+'</h2>'
+    +'<h2>'+title+'</h2>'
+    +(isLesson?'<div class="stars" style="font-size:28px">'+'★'.repeat(stars)+'<span style="color:#d6e4de">'+'★'.repeat(3-stars)+'</span></div>'
+      +'<p class="muted">Beheersing: '+stars+' van 3 sterren. '
+      +(stars<3?'Speel de les later nog eens opnieuw om meer sterren te halen.':'Helemaal beheerst, ¡excelente!')+'</p>':'')
     +'<p class="muted">'+(isSpeak?('Score: <b>'+session.correct+' goed</b> van '+session.total+(session.skipped?' · '+session.skipped+' overgeslagen':'')+'. '+(session.correct>=session.total?'Alles goed, ¡excelente!':'Goed bezig, blijven oefenen.'))
-      :(perfect?'Foutloos, ¡excelente!':'Goed bezig, blijven oefenen.'))+'</p>'
+      :((isDaily||isWeak)?('Je had <b>'+session.correct+' goed</b>. '
+          +(dueLeft?'Er staan nog '+dueLeft+' items klaar voor herhaling.':'Alles is bijgewerkt, morgen staat de volgende herhaling klaar.'))
+        :(perfect?'Foutloos, ¡excelente!':'Goed bezig. Je fouten komen morgen terug in de herhaling.')))+'</p>'
     +(isLesson&&session.lesson.tip?'<div class="card" style="text-align:left"><b>💡 Dex-tip</b><br>'+esc(session.lesson.tip)+'</div>':'')
     +'<div class="card">'+(xp>0?'<b>+'+xp+' XP</b>':'<b>Geen XP deze keer</b>')+' &nbsp;·&nbsp; 🔥 '+S.streak+' dag'+(S.streak===1?'':'en')+' streak &nbsp;·&nbsp; ❤️ '+S.hearts+'</div></div>';
   const foot=$('#lessonFooter');foot.className='footer';

@@ -91,6 +91,11 @@ select{font-size:16px;padding:12px;border-radius:12px;border:2px solid var(--lin
 .speakmsg{border-radius:16px;padding:14px;line-height:1.45;margin:12px 0;font-size:15px}
 .speakmsg.warn{background:#fffbeb;border:1px solid #fde68a}
 .speakmsg.almost{background:var(--redbg);border:1px solid #fecaca}
+.speaka-actions{display:flex;flex-direction:column;gap:2px;margin-top:10px}
+.speaka-actions .bigbtn{margin:6px 0}
+.dirline{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-weight:800;margin:10px 0;line-height:1.45}
+.hintbtn{background:#fff;border:2px dashed var(--line);border-radius:14px;padding:12px 16px;font-size:16px;font-weight:850;cursor:pointer;color:var(--green);margin:6px 0}
+audio{width:100%;margin:10px 0}
 .scorebar{display:flex;justify-content:space-between;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-weight:850;margin-bottom:8px}
 .reviewcard{background:linear-gradient(135deg,#fff7ed,#ffedd5);border:2px solid #fed7aa;border-radius:20px;padding:16px;margin:4px 0 8px}
 .reviewcard h2{margin:0 0 4px;font-size:19px}.reviewcard p{margin:4px 0;color:#7c4a12;line-height:1.4}
@@ -152,33 +157,45 @@ document.getElementById('dexImg').src=DEX_IMG;
 const UNITS=[
 {id:"u1",icon:"👋",title:"Unit 1 · Begroeten & voorstellen",desc:"Zeg hallo en stel jezelf voor",lessons:[
  {id:"u1l1",icon:"👋",title:"Hallo zeggen",tip:"¡Hola! gebruik je de hele dag. 's Ochtends zeg je buenos días, 's middags buenas tardes en 's avonds buenas noches.",words:[["hola","hoi"],["buenos días","goedemorgen"],["buenas tardes","goedemiddag"],["buenas noches","goedenavond"],["gracias","bedankt"],["por favor","alsjeblieft"]],sentences:[["Hola, ¿qué tal?","Hoi, hoe gaat het?"],["Buenos días, gracias","Goedemorgen, bedankt"],["Muchas gracias","Heel erg bedankt"]]},
+ {id:"u1lx1",icon:"🔁",title:"Tussenles: hallo herhalen",tip:"Muy bien betekent 'heel goed'. Antwoord op ¿qué tal? met muy bien, gracias en vraag terug: ¿y tú?",words:[["hola","hoi"],["gracias","bedankt"],["por favor","alsjeblieft"],["bien","goed"],["muy bien","heel goed"],["¿y tú?","en jij?"]],sentences:[["Muy bien, gracias","Heel goed, bedankt"],["¿Y tú, qué tal?","En jij, hoe gaat het?"],["Hola, muy bien","Hoi, heel goed"]]},
  {id:"u1l2",icon:"🙋",title:"Ik heet…",tip:"Me llamo betekent letterlijk 'ik noem mezelf'. Encantado zegt een man, encantada een vrouw.",words:[["me llamo","ik heet"],["soy","ik ben"],["de los Países Bajos","uit Nederland"],["encantado","aangenaam"],["¿cómo te llamas?","hoe heet je?"],["¿de dónde eres?","waar kom je vandaan?"]],sentences:[["Me llamo Mitchel","Ik heet Mitchel"],["Soy de los Países Bajos","Ik kom uit Nederland"],["Encantado, me llamo Mitchel","Aangenaam, ik heet Mitchel"]]},
- {id:"u1l3",icon:"🙏",title:"Beleefd blijven",tip:"Perdón gebruik je als je iemand aanspreekt of je verontschuldigt. De nada is het antwoord op gracias.",words:[["sí","ja"],["no","nee"],["perdón","pardon / sorry"],["de nada","graag gedaan"],["hasta luego","tot later"],["adiós","dag / tot ziens"]],sentences:[["Perdón, ¿qué tal?","Pardon, hoe gaat het?"],["Hasta luego, gracias","Tot later, bedankt"],["No, gracias","Nee, bedankt"]]}
+ {id:"u1l3",icon:"🙏",title:"Beleefd blijven",tip:"Perdón gebruik je als je iemand aanspreekt of je verontschuldigt. De nada is het antwoord op gracias.",words:[["sí","ja"],["no","nee"],["perdón","pardon / sorry"],["de nada","graag gedaan"],["hasta luego","tot later"],["adiós","dag / tot ziens"]],sentences:[["Perdón, ¿qué tal?","Pardon, hoe gaat het?"],["Hasta luego, gracias","Tot later, bedankt"],["No, gracias","Nee, bedankt"]]},
+ {id:"u1lmix",icon:"🎲",title:"Unitmix: begroeten",tip:"Alles van deze unit door elkaar. Zo merk je wat al automatisch gaat en wat nog herhaling nodig heeft.",words:[["hola","hoi"],["me llamo","ik heet"],["soy","ik ben"],["gracias","bedankt"],["hasta luego","tot later"],["perdón","pardon / sorry"]],sentences:[["Me llamo Mitchel","Ik heet Mitchel"],["Hasta luego, gracias","Tot later, bedankt"],["Soy de los Países Bajos","Ik kom uit Nederland"]]}
 ]},
 {id:"u2",icon:"🍽️",title:"Unit 2 · Eten & drinken",desc:"Bestel als een local",orange:true,lessons:[
  {id:"u2l1",icon:"☕",title:"Drinken & ontbijt",tip:"El is 'de/het' voor mannelijke woorden, la voor vrouwelijke. Leer ze altijd samen met het woord.",words:[["el agua","het water"],["el café","de koffie"],["el té","de thee"],["la leche","de melk"],["el pan","het brood"],["el queso","de kaas"]],sentences:[["Quiero un café","Ik wil een koffie"],["El pan y el queso","Het brood en de kaas"],["Bebo agua","Ik drink water"]]},
+ {id:"u2lx1",icon:"🔁",title:"Tussenles: nog meer drinken",tip:"Un zumo is een sapje, una cerveza een biertje. Let op un/una: het woord bepaalt het.",words:[["el agua","het water"],["el café","de koffie"],["el pan","het brood"],["el zumo","het sap"],["la cerveza","het bier"],["el vino","de wijn"]],sentences:[["Quiero un zumo","Ik wil een sapje"],["Una cerveza, por favor","Een biertje, alsjeblieft"],["El vino y el agua","De wijn en het water"]]},
  {id:"u2l2",icon:"🍎",title:"Fruit & hoofdgerecht",tip:"Una is 'een' bij vrouwelijke woorden, un bij mannelijke: una manzana, un plátano.",words:[["la manzana","de appel"],["el plátano","de banaan"],["la naranja","de sinaasappel"],["el arroz","de rijst"],["el pollo","de kip"],["el pescado","de vis"]],sentences:[["Como una manzana","Ik eet een appel"],["Quiero pollo con arroz","Ik wil kip met rijst"],["El pescado es bueno","De vis is lekker"]]},
- {id:"u2l3",icon:"🧾",title:"In het restaurant",tip:"La cuenta, por favor is dé zin om af te rekenen. Delicioso verandert mee: la cena es deliciosa.",words:[["el desayuno","het ontbijt"],["la comida","de lunch / het eten"],["la cena","het avondeten"],["el restaurante","het restaurant"],["la cuenta","de rekening"],["delicioso","heerlijk"]],sentences:[["La cuenta, por favor","De rekening, alsjeblieft"],["La cena es deliciosa","Het avondeten is heerlijk"],["El desayuno es bueno","Het ontbijt is lekker"]]}
+ {id:"u2l3",icon:"🧾",title:"In het restaurant",tip:"La cuenta, por favor is dé zin om af te rekenen. Delicioso verandert mee: la cena es deliciosa.",words:[["el desayuno","het ontbijt"],["la comida","de lunch / het eten"],["la cena","het avondeten"],["el restaurante","het restaurant"],["la cuenta","de rekening"],["delicioso","heerlijk"]],sentences:[["La cuenta, por favor","De rekening, alsjeblieft"],["La cena es deliciosa","Het avondeten is heerlijk"],["El desayuno es bueno","Het ontbijt is lekker"]]},
+ {id:"u2lmix",icon:"🎲",title:"Unitmix: eten & drinken",tip:"Bestellen, eten en afrekenen door elkaar: precies zoals in een Spaans restaurant.",words:[["el café","de koffie"],["la manzana","de appel"],["el pollo","de kip"],["la cuenta","de rekening"],["el desayuno","het ontbijt"],["delicioso","heerlijk"]],sentences:[["La cuenta, por favor","De rekening, alsjeblieft"],["Quiero pollo con arroz","Ik wil kip met rijst"],["Como una manzana","Ik eet een appel"]]}
 ]},
 {id:"u3",icon:"🔢",title:"Unit 3 · Getallen & tijd",desc:"Tellen en de klok",lessons:[
  {id:"u3l1",icon:"1️⃣",title:"Tellen tot 6",tip:"Uno wordt un voor een mannelijk woord: un café. Zonder woord erachter zeg je uno.",words:[["uno","een"],["dos","twee"],["tres","drie"],["cuatro","vier"],["cinco","vijf"],["seis","zes"]],sentences:[["Tengo dos cafés","Ik heb twee koffie"],["Son tres euros","Het is drie euro"],["Quiero cinco manzanas","Ik wil vijf appels"]]},
+ {id:"u3lx1",icon:"🔁",title:"Tussenles: grotere getallen",tip:"Veinte, treinta, cien: handig voor prijzen. Tengo veinte euros = ik heb twintig euro.",words:[["uno","een"],["dos","twee"],["tres","drie"],["veinte","twintig"],["treinta","dertig"],["cien","honderd"]],sentences:[["Tengo veinte euros","Ik heb twintig euro"],["Son treinta euros","Het is dertig euro"],["Cien euros, por favor","Honderd euro, alsjeblieft"]]},
  {id:"u3l2",icon:"🕗",title:"Tellen tot 12",tip:"De tijd zeg je met son las: son las ocho = het is acht uur. Alleen bij één uur: es la una.",words:[["siete","zeven"],["ocho","acht"],["nueve","negen"],["diez","tien"],["once","elf"],["doce","twaalf"]],sentences:[["Son las ocho","Het is acht uur"],["Tengo diez euros","Ik heb tien euro"],["Son las doce","Het is twaalf uur"]]},
- {id:"u3l3",icon:"📅",title:"Vandaag & morgen",tip:"Let op: mañana betekent zowel 'morgen' als 'de ochtend'. Mañana por la mañana = morgen in de ochtend.",words:[["hoy","vandaag"],["mañana","morgen"],["ayer","gisteren"],["la mañana","de ochtend"],["la tarde","de middag / avond"],["la noche","de nacht"]],sentences:[["Mañana por la mañana","Morgen in de ochtend"],["Hoy por la tarde","Vandaag in de middag"],["Ayer por la noche","Gisteren in de avond"]]}
+ {id:"u3l3",icon:"📅",title:"Vandaag & morgen",tip:"Let op: mañana betekent zowel 'morgen' als 'de ochtend'. Mañana por la mañana = morgen in de ochtend.",words:[["hoy","vandaag"],["mañana","morgen"],["ayer","gisteren"],["la mañana","de ochtend"],["la tarde","de middag / avond"],["la noche","de nacht"]],sentences:[["Mañana por la mañana","Morgen in de ochtend"],["Hoy por la tarde","Vandaag in de middag"],["Ayer por la noche","Gisteren in de avond"]]},
+ {id:"u3lmix",icon:"🎲",title:"Unitmix: getallen & tijd",tip:"Tellen, klok kijken en dagen door elkaar. Son las ocho, mañana por la mañana…",words:[["dos","twee"],["ocho","acht"],["doce","twaalf"],["hoy","vandaag"],["mañana","morgen"],["ayer","gisteren"]],sentences:[["Son las ocho","Het is acht uur"],["Mañana por la mañana","Morgen in de ochtend"],["Tengo diez euros","Ik heb tien euro"]]}
 ]},
 {id:"u4",icon:"👨‍👩‍👧",title:"Unit 4 · Familie & mensen",desc:"Over de mensen om je heen",orange:true,lessons:[
  {id:"u4l1",icon:"👩",title:"Mijn gezin",tip:"Mi betekent 'mijn': mi madre, mi padre. In het meervoud wordt het mis: mis padres.",words:[["la madre","de moeder"],["el padre","de vader"],["el hermano","de broer"],["la hermana","de zus"],["el hijo","de zoon"],["la hija","de dochter"]],sentences:[["Mi madre es buena","Mijn moeder is aardig"],["Tengo un hermano","Ik heb een broer"],["Mi hermana y mi padre","Mijn zus en mijn vader"]]},
+ {id:"u4lx1",icon:"🔁",title:"Tussenles: oom & tante",tip:"El tío is oom, la tía is tante. Weer dat -o/-a patroon: el voor mannelijk, la voor vrouwelijk.",words:[["la madre","de moeder"],["el padre","de vader"],["el hermano","de broer"],["el tío","de oom"],["la tía","de tante"],["el bebé","de baby"]],sentences:[["Mi tía es buena","Mijn tante is aardig"],["El bebé está aquí","De baby is hier"],["Mi tío y mi padre","Mijn oom en mijn vader"]]},
  {id:"u4l2",icon:"🧑‍🤝‍🧑",title:"Vrienden & mensen",tip:"Woorden op -o zijn meestal mannelijk, op -a vrouwelijk: el amigo, la amiga.",words:[["el amigo","de vriend"],["la amiga","de vriendin"],["el hombre","de man"],["la mujer","de vrouw"],["el niño","de jongen / het kind"],["la niña","het meisje"]],sentences:[["Mi amigo es de España","Mijn vriend komt uit Spanje"],["La mujer y el hombre","De vrouw en de man"],["Tengo una amiga","Ik heb een vriendin"]]},
- {id:"u4l3",icon:"👵",title:"De hele familie",tip:"Los padres betekent 'de ouders', ook al is padre 'vader'. Zo werkt het vaak in het Spaans.",words:[["la familia","de familie"],["los padres","de ouders"],["el abuelo","de opa"],["la abuela","de oma"],["el novio","de vriend (relatie)"],["la novia","de vriendin (relatie)"]],sentences:[["Mi familia es grande","Mijn familie is groot"],["Mis padres están aquí","Mijn ouders zijn hier"],["Mi abuela es buena","Mijn oma is aardig"]]}
+ {id:"u4l3",icon:"👵",title:"De hele familie",tip:"Los padres betekent 'de ouders', ook al is padre 'vader'. Zo werkt het vaak in het Spaans.",words:[["la familia","de familie"],["los padres","de ouders"],["el abuelo","de opa"],["la abuela","de oma"],["el novio","de vriend (relatie)"],["la novia","de vriendin (relatie)"]],sentences:[["Mi familia es grande","Mijn familie is groot"],["Mis padres están aquí","Mijn ouders zijn hier"],["Mi abuela es buena","Mijn oma is aardig"]]},
+ {id:"u4lmix",icon:"🎲",title:"Unitmix: familie & mensen",tip:"Gezin, vrienden en de hele familie door elkaar.",words:[["la madre","de moeder"],["el amigo","de vriend"],["la mujer","de vrouw"],["la familia","de familie"],["la abuela","de oma"],["la novia","de vriendin (relatie)"]],sentences:[["Mi familia es grande","Mijn familie is groot"],["Tengo una amiga","Ik heb een vriendin"],["Mi madre es buena","Mijn moeder is aardig"]]}
 ]},
 {id:"u5",icon:"🧳",title:"Unit 5 · Reizen & plekken",desc:"Vind je weg in Spanje",lessons:[
  {id:"u5l1",icon:"🏖️",title:"Plekken",tip:"Está betekent 'bevindt zich': el hotel está en la ciudad. Voor plekken gebruik je estar, niet ser.",words:[["la casa","het huis"],["la calle","de straat"],["la ciudad","de stad"],["la playa","het strand"],["el hotel","het hotel"],["la estación","het station"]],sentences:[["El hotel está en la ciudad","Het hotel is in de stad"],["La playa es bonita","Het strand is mooi"],["Mi casa está en esta calle","Mijn huis is in deze straat"]]},
+ {id:"u5lx1",icon:"🔁",title:"Tussenles: in de stad",tip:"El parque, la tienda, el museo: plekken die je op reis echt tegenkomt. Está en = bevindt zich in.",words:[["la casa","het huis"],["la playa","het strand"],["el hotel","het hotel"],["el parque","het park"],["la tienda","de winkel"],["el museo","het museum"]],sentences:[["El parque está cerca","Het park is dichtbij"],["Voy a la tienda","Ik ga naar de winkel"],["El museo está en la ciudad","Het museum is in de stad"]]},
  {id:"u5l2",icon:"🚆",title:"Vervoer",tip:"Met vervoer zeg je en: voy en tren, voy en coche. Alleen te voet is anders: a pie.",words:[["el tren","de trein"],["el avión","het vliegtuig"],["el coche","de auto"],["el autobús","de bus"],["la bicicleta","de fiets"],["a pie","te voet"]],sentences:[["Voy en tren","Ik ga met de trein"],["El avión es rápido","Het vliegtuig is snel"],["Voy a pie","Ik ga te voet"]]},
- {id:"u5l3",icon:"🧭",title:"De weg vragen",tip:"¿Dónde está…? is je beste vriend op reis: ¿Dónde está la playa? = Waar is het strand?",words:[["¿dónde está…?","waar is…?"],["a la izquierda","links / linksaf"],["a la derecha","rechts / rechtsaf"],["recto","rechtdoor"],["cerca","dichtbij"],["lejos","ver weg"]],sentences:[["¿Dónde está el hotel?","Waar is het hotel?"],["A la izquierda, por favor","Linksaf, alsjeblieft"],["La playa está cerca","Het strand is dichtbij"]]}
+ {id:"u5l3",icon:"🧭",title:"De weg vragen",tip:"¿Dónde está…? is je beste vriend op reis: ¿Dónde está la playa? = Waar is het strand?",words:[["¿dónde está…?","waar is…?"],["a la izquierda","links / linksaf"],["a la derecha","rechts / rechtsaf"],["recto","rechtdoor"],["cerca","dichtbij"],["lejos","ver weg"]],sentences:[["¿Dónde está el hotel?","Waar is het hotel?"],["A la izquierda, por favor","Linksaf, alsjeblieft"],["La playa está cerca","Het strand is dichtbij"]]},
+ {id:"u5lmix",icon:"🎲",title:"Unitmix: reizen & plekken",tip:"Plekken, vervoer en de weg vragen door elkaar: klaar voor Spanje.",words:[["la playa","het strand"],["el tren","de trein"],["a la izquierda","links / linksaf"],["el hotel","het hotel"],["cerca","dichtbij"],["la bicicleta","de fiets"]],sentences:[["¿Dónde está el hotel?","Waar is het hotel?"],["Voy en tren","Ik ga met de trein"],["La playa está cerca","Het strand is dichtbij"]]}
 ]},
 {id:"u6",icon:"💪",title:"Unit 6 · Basiswerkwoorden",desc:"Zeg wat je wilt en doet",orange:true,lessons:[
  {id:"u6l1",icon:"⭐",title:"De belangrijkste zes",tip:"Soy = ik ben (wie/wat je bent), estoy = ik ben (waar/hoe je je voelt). Dat verschil is typisch Spaans.",words:[["quiero","ik wil"],["tengo","ik heb"],["soy","ik ben (wie ik ben)"],["estoy","ik ben (waar / hoe ik me voel)"],["voy","ik ga"],["como","ik eet"]],sentences:[["Quiero agua","Ik wil water"],["Tengo un coche","Ik heb een auto"],["Voy a la playa","Ik ga naar het strand"]]},
+ {id:"u6lx1",icon:"🔁",title:"Tussenles: ik doe het",tip:"Quiero, tengo, como, bebo, hablo, vivo: allemaal ik-vormen. Die -o aan het einde is je herkenningspunt.",words:[["quiero","ik wil"],["tengo","ik heb"],["como","ik eet"],["bebo","ik drink"],["hablo","ik spreek"],["vivo","ik woon"]],sentences:[["Hablo español","Ik spreek Spaans"],["Vivo en los Países Bajos","Ik woon in Nederland"],["Quiero agua","Ik wil water"]]},
  {id:"u6l2",icon:"🗣️",title:"Dagelijkse werkwoorden",tip:"Veel werkwoorden eindigen op -o in de ik-vorm: hablo, vivo, trabajo, estudio.",words:[["bebo","ik drink"],["hablo","ik spreek"],["vivo","ik woon"],["trabajo","ik werk"],["estudio","ik leer / studeer"],["necesito","ik heb nodig"]],sentences:[["Hablo español","Ik spreek Spaans"],["Vivo en los Países Bajos","Ik woon in Nederland"],["Necesito ayuda","Ik heb hulp nodig"]]},
- {id:"u6l3",icon:"🚀",title:"Kunnen & willen",tip:"Me gusta el café betekent letterlijk 'de koffie bevalt mij'. Zo zeg je dat je iets lekker of leuk vindt.",words:[["puedo","ik kan"],["sé","ik weet"],["me gusta","ik vind leuk / lekker"],["quiero ir","ik wil gaan"],["tengo que","ik moet"],["voy a","ik ga … (toekomst)"]],sentences:[["Puedo hablar español","Ik kan Spaans spreken"],["Me gusta el café","Ik vind koffie lekker"],["Tengo que trabajar","Ik moet werken"]]}
+ {id:"u6l3",icon:"🚀",title:"Kunnen & willen",tip:"Me gusta el café betekent letterlijk 'de koffie bevalt mij'. Zo zeg je dat je iets lekker of leuk vindt.",words:[["puedo","ik kan"],["sé","ik weet"],["me gusta","ik vind leuk / lekker"],["quiero ir","ik wil gaan"],["tengo que","ik moet"],["voy a","ik ga … (toekomst)"]],sentences:[["Puedo hablar español","Ik kan Spaans spreken"],["Me gusta el café","Ik vind koffie lekker"],["Tengo que trabajar","Ik moet werken"]]},
+ {id:"u6lmix",icon:"🎲",title:"Unitmix: werkwoorden",tip:"De belangrijkste werkwoorden door elkaar. Als deze automatisch gaan, kun je al echt zinnen maken.",words:[["quiero","ik wil"],["tengo","ik heb"],["hablo","ik spreek"],["me gusta","ik vind leuk / lekker"],["puedo","ik kan"],["voy","ik ga"]],sentences:[["Puedo hablar español","Ik kan Spaans spreken"],["Me gusta el café","Ik vind koffie lekker"],["Tengo que trabajar","Ik moet werken"]]}
 ]}
 ];
 const ALL_LESSONS=UNITS.flatMap(u=>u.lessons.map(l=>({...l,unit:u})));
@@ -195,6 +212,7 @@ const DEX={
  hearts:["Hartjes op, even pauze. Oefenen kan altijd!","Rustig aan, morgen zijn je hartjes terug.","Geen paniek, herhalen levert hartjes op."],
  speakGood:["¡Perfecto! Dat klonk als een echte Spanjaard. 🎤","Muy bien uitgesproken, Mitchel!","Kijk, je mond leert het ook. ¡Excelente!"],
  speakAlmost:["Bijna! Luister nog eens en probeer opnieuw. 👂","Close! Nog een keer, rustig en duidelijk.","Net niet, maar je zit er dichtbij. ¡Otra vez!"],
+ speakSkip:["Overslaan mag altijd, geen stress. ⏭️","Slim, pak hem later nog een keer.","Geen hartje kwijt, gewoon door. ¡Vamos!"],
  reviewStart:["Herhalingstijd! Zo blijft het hangen. 🔁","Even de oude woorden wakker schudden.","Herhalen is waar het echte leren gebeurt. 💪"],
  reviewDone:["Herhaling klaar, je geheugen zegt gracias! 🧠","Alles weer fris in je hoofd. ¡Muy bien!","Zo bouw je een streak én een woordenschat. 🔥"],
  tap:["¡Hola! Tik nog eens als je me mist. 🤖","Spaans leren is net fitness: elke dag een beetje.","¿Qué tal? Met mij gaat het excelente.","Wist je dat 'ojalá' uit het Arabisch komt?","¡Tú puedes! Jij kunt dit."]
@@ -213,7 +231,7 @@ document.getElementById('dexImg').addEventListener('click',()=>dexSay('tap'));
 /* ---------- State ---------- */
 const KEY="spaans-met-dex-v1";
 const todayStr=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
-function defaultState(){return{v:3,xp:0,hearts:5,heartsDate:todayStr(),streak:0,lastDay:null,dailyDate:todayStr(),dailyXp:0,goal:30,completed:{},mistakes:{},learned:{},speakCorrect:0,speakSessions:0,strength:{},mastery:{},reviewSessions:0,lastReviewDate:null}}
+function defaultState(){return{v:4,xp:0,hearts:5,heartsDate:todayStr(),streak:0,lastDay:null,dailyDate:todayStr(),dailyXp:0,goal:30,completed:{},mistakes:{},learned:{},speakCorrect:0,speakSessions:0,strength:{},mastery:{},reviewSessions:0,lastReviewDate:null}}
 let S;
 try{S=Object.assign(defaultState(),JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){S=defaultState()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -227,11 +245,51 @@ function rollDay(){
 const INTERVALS=[0,1,3,7,14,30]; /* dagen tot volgende herhaling per sterkte-niveau 0-5 */
 function addDaysStr(dateStr,days){const d=new Date(dateStr+"T12:00:00");d.setDate(d.getDate()+days);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function daysBetween(a,b){return Math.round((new Date(b+"T12:00:00")-new Date(a+"T12:00:00"))/86400000)}
+function newDir(level,due){return{level:level||0,good:0,wrong:0,last:null,due:due||todayStr(),lastWrong:null,lastLevelDate:null}}
+function ensureDirs(it){
+  if(!it.dirs||typeof it.dirs!=='object')it.dirs={};
+  ['es-nl','nl-es'].forEach(d=>{
+    if(!it.dirs[d]||typeof it.dirs[d]!=='object')
+      it.dirs[d]=newDir(it.level||0,it.due||todayStr());
+    const r=it.dirs[d];
+    if(r.level===undefined)r.level=it.level||0;
+    if(!r.due)r.due=it.due||todayStr();
+    if(r.good===undefined)r.good=0;
+    if(r.wrong===undefined)r.wrong=0;
+  });
+  return it.dirs;
+}
 function ensureItem(es,nl,sentence){
   if(!S.strength[es])S.strength[es]={es,nl,sentence:!!sentence,level:0,good:0,wrong:0,last:null,due:todayStr(),lastWrong:null,lastLevelDate:null};
   if(nl)S.strength[es].nl=nl;
   if(sentence)S.strength[es].sentence=true;
+  ensureDirs(S.strength[es]);
   return S.strength[es];
+}
+function questionDir(q){
+  if(!q)return'es-nl';
+  if(q.dir)return q.dir;
+  if(q.type==='listen'||q.type==='mc')return'es-nl';
+  return'nl-es'; /* type, build, speak = zelf produceren */
+}
+function dirLevel(it,dir){
+  if(!it)return 0;
+  ensureDirs(it);
+  const r=it.dirs[dir];
+  const over=daysBetween(r.due,todayStr());
+  return over<=0?r.level:Math.max(0,r.level-Math.ceil(over/7));
+}
+function weakestDir(it){
+  if(!it)return'es-nl';
+  ensureDirs(it);
+  const a=dirLevel(it,'es-nl'),b=dirLevel(it,'nl-es');
+  if(a!==b)return a<b?'es-nl':'nl-es';
+  return it.dirs['es-nl'].due<=it.dirs['nl-es'].due?'es-nl':'nl-es';
+}
+function syncItemFromDirs(it){
+  ensureDirs(it);
+  it.level=Math.min(it.dirs['es-nl'].level,it.dirs['nl-es'].level);
+  it.due=it.dirs['es-nl'].due<it.dirs['nl-es'].due?it.dirs['es-nl'].due:it.dirs['nl-es'].due;
 }
 function migrateState(){
   const d=defaultState();
@@ -256,38 +314,48 @@ function migrateState(){
   Object.values(S.mistakes||{}).forEach(m=>{
     if(m&&m.es){const it=ensureItem(m.es,m.nl,false);it.level=0;it.due=todayStr();it.wrong=Math.max(it.wrong,m.count||1)}
   });
-  S.v=3;save();
+  Object.values(S.strength).forEach(it=>{ensureDirs(it);syncItemFromDirs(it)});
+  S.v=4;save();
 }
 function recordResult(q,ok){
   if(!q||!q.es)return;
-  const it=ensureItem(q.es,q.nl,q.sentence),t=todayStr();
-  it.last=t;
+  const it=ensureItem(q.es,q.nl,q.sentence),t=todayStr(),dir=questionDir(q);
+  const r=it.dirs[dir];
+  it.last=t;r.last=t;
   if(ok){
-    it.good++;
-    if(it.lastWrong===t){
-      /* vandaag al fout gehad: morgen opnieuw, geen niveau erbij */
-      it.due=addDaysStr(t,1);
+    it.good++;r.good++;
+    if(r.lastWrong===t){
+      r.due=addDaysStr(t,1);
     }else{
-      if(it.lastLevelDate!==t){it.level=Math.min(5,it.level+1);it.lastLevelDate=t}
-      it.due=addDaysStr(t,INTERVALS[it.level]);
+      if(r.lastLevelDate!==t){r.level=Math.min(5,r.level+1);r.lastLevelDate=t}
+      r.due=addDaysStr(t,INTERVALS[r.level]);
     }
     if(S.mistakes[q.es])delete S.mistakes[q.es];
   }else{
-    it.wrong++;it.lastWrong=t;
-    it.level=Math.max(0,it.level-1);
-    it.due=addDaysStr(t,1); /* fout = morgen herhalen */
+    it.wrong++;r.wrong++;it.lastWrong=t;r.lastWrong=t;
+    r.level=Math.max(0,r.level-1);
+    r.due=addDaysStr(t,1);
   }
+  syncItemFromDirs(it);
   save();
 }
 function effectiveLevel(it){
-  const over=daysBetween(it.due,todayStr());
-  if(over<=0)return it.level;
-  return Math.max(0,it.level-Math.ceil(over/7)); /* vergeetcurve: te laat = zwakker */
+  if(!it)return 0;
+  return Math.min(dirLevel(it,'es-nl'),dirLevel(it,'nl-es'));
 }
 function dueItems(){
   const t=todayStr();
-  return Object.values(S.strength).filter(it=>it.due<=t)
-    .sort((a,b)=>a.due.localeCompare(b.due)||effectiveLevel(a)-effectiveLevel(b)||b.wrong-a.wrong);
+  return Object.values(S.strength).filter(it=>{ensureDirs(it);return it.dirs['es-nl'].due<=t||it.dirs['nl-es'].due<=t})
+    .sort((a,b)=>(a.due||'').localeCompare(b.due||'')||effectiveLevel(a)-effectiveLevel(b)||b.wrong-a.wrong);
+}
+function directionCounts(items){
+  const dirs=assignDirections(items||[]);
+  return{esnl:dirs.filter(d=>d==='es-nl').length,nles:dirs.filter(d=>d==='nl-es').length};
+}
+function directionLine(items){
+  const c=directionCounts(items);
+  if(!items||!items.length)return'Je oefent beide kanten op: begrijpen (Spaans→NL) én zelf zeggen/schrijven (NL→Spaans).';
+  return'Vandaag: <b>'+c.esnl+' begrijpen</b> (Spaans→NL) · <b>'+c.nles+' zelf zeggen/schrijven</b> (NL→Spaans)';
 }
 function weakItems(){
   return Object.values(S.strength)
@@ -345,8 +413,24 @@ function speak(text){
 }
 const canSpeak='speechSynthesis' in window;
 function getSpeechRec(){try{return window.SpeechRecognition||window.webkitSpeechRecognition||null}catch(e){return null}}
-let activeRec=null;
-function stopRec(){try{if(activeRec)activeRec.stop()}catch(e){}activeRec=null}
+let activeRec=null,recTimer=null,mediaRec=null,mediaStream=null,mediaChunks=[],recordedUrl=null;
+function clearRecTimer(){if(recTimer){clearTimeout(recTimer);recTimer=null}}
+function stopRec(){clearRecTimer();try{if(activeRec)activeRec.stop()}catch(e){}activeRec=null;stopRecording(true)}
+function canRecord(){
+  try{return !!(window.MediaRecorder&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)}catch(e){return false}
+}
+function stopRecording(discard){
+  try{if(mediaRec&&mediaRec.state!=='inactive')mediaRec.stop()}catch(e){}
+  if(discard){mediaRec=null}
+  try{if(mediaStream)mediaStream.getTracks().forEach(t=>t.stop())}catch(e){}
+  mediaStream=null;
+}
+function resetSpeakButtons(){
+  const mic=document.getElementById('micBtn');
+  if(mic){mic.classList.remove('listening');mic.textContent='🎤'}
+  const label=document.getElementById('micLabel');
+  if(label&&!(session&&session.checked))label.textContent=getSpeechRec()?'🎤 Spreek nu':'Microfoon-herkenning niet beschikbaar';
+}
 
 /* ---------- Vragen bouwen ---------- */
 function distractors(lesson,correct,side,seed){
@@ -368,10 +452,10 @@ function makeQuestion(item,type,seed,extra){
     [correct,...seededShuffle(globalPool(sent,side).filter(x=>x!==correct),seed).slice(0,3)],seed+3);
   if(type==='mc-nl')return{...base,type:'mc',dir:'es-nl',prompt:es,answer:nl,options:opts(nl,1,sentence)};
   if(type==='mc-es')return{...base,type:'mc',dir:'nl-es',prompt:nl,answer:es,options:opts(es,0,sentence)};
-  if(type==='listen')return{...base,type:'listen',answer:nl,options:opts(nl,1,sentence)};
-  if(type==='type')return{...base,type:'type',prompt:nl,answer:es};
-  if(type==='build')return{...base,type:'build',prompt:nl,answer:es};
-  if(type==='speak')return{...base,type:'speak',prompt:es,answer:es};
+  if(type==='listen')return{...base,type:'listen',dir:'es-nl',answer:nl,options:opts(nl,1,sentence)};
+  if(type==='type')return{...base,type:'type',dir:'nl-es',prompt:nl,answer:es};
+  if(type==='build')return{...base,type:'build',dir:'nl-es',prompt:nl,answer:es};
+  if(type==='speak')return{...base,type:'speak',dir:'nl-es',speakMode:(extra&&extra.speakMode)||'repeat',prompt:es,answer:es};
   return{...base,type:'mc',dir:'es-nl',prompt:es,answer:nl,options:opts(nl,1,sentence)};
 }
 function previousReviewItems(lesson,count){
@@ -396,43 +480,68 @@ function previousReviewItems(lesson,count){
 function buildQuestions(lesson){
   const w=lesson.words.map(([es,nl])=>({es,nl,sentence:false}));
   const sn=lesson.sentences.map(([es,nl])=>({es,nl,sentence:true}));
-  /* dezelfde woorden keren terug in andere vormen: herkennen -> luisteren -> typen/bouwen/spreken */
+  const lessonIdx=ALL_LESSONS.findIndex(l=>l.id===lesson.id);
+  const speakMode=lessonIdx%2===0?'repeat':'produce';
+  /* Gebalanceerd: 7x begrijpen (Spaans->NL) en 7x zelf produceren (NL->Spaans).
+     Dezelfde items keren terug in andere vormen. */
   const qs=[
     makeQuestion(w[0],'mc-nl',11),
     makeQuestion(w[1],'mc-es',22),
     makeQuestion(w[2],'listen',33),
     makeQuestion(w[3],'type',44),
+    makeQuestion(sn[1],'listen',99),
     makeQuestion(sn[0],'build',55),
-    makeQuestion(sn[0],'speak',66),
+    makeQuestion(sn[0],'speak',66,{speakMode}),
     makeQuestion(w[4],'mc-nl',77),
     makeQuestion(w[5],'mc-es',88),
-    makeQuestion(sn[1],'build',99),
+    makeQuestion(sn[2],'mc-nl',133),
     makeQuestion(w[0],'type',111),
-    makeQuestion(sn[2],'listen',133),
-    makeQuestion(w[5],'type',144),
-    makeQuestion(sn[1],'speak',155)
+    makeQuestion(w[3],'listen',144),
+    makeQuestion(sn[1],'build',155),
+    makeQuestion(w[5],'mc-nl',166)
   ];
-  /* 2-3 herhalingsvragen uit eerdere lessen, vooral zwakke items */
+  /* 3 herhalingsvragen uit eerdere lessen; richting wisselt per les zodat het totaal ~50/50 blijft */
   const review=previousReviewItems(lesson,3);
-  const rtypes=['mc-nl','type','listen'];
   const rqs=review.map((it,i)=>{
-    let type=rtypes[i%rtypes.length];
-    if(it.sentence&&type==='type')type='build';
-    if(!it.sentence&&type==='listen'&&i===2)type='mc-es';
-    return makeQuestion(it,type,200+i*17,{reviewOld:true});
+    let type;
+    if(lessonIdx%2===0){ /* 2x es-nl, 1x nl-es */
+      type=['mc-nl',it.sentence?'build':'type','listen'][i];
+    }else{ /* 1x es-nl, 2x nl-es */
+      type=[it.sentence?'build':'mc-es','listen',it.sentence?'speak':'type'][i];
+    }
+    return makeQuestion(it,type,200+i*17,{reviewOld:true,speakMode:i%2?'produce':'repeat'});
   });
   if(rqs[0])qs.splice(4,0,rqs[0]);
   if(rqs[1])qs.splice(9,0,rqs[1]);
   if(rqs[2])qs.push(rqs[2]);
-  if(!rqs.length)qs.push(makeQuestion(w[2],'mc-es',122)); /* les 1: extra herhaling in plaats van oude stof */
+  if(!rqs.length)qs.push(makeQuestion(w[2],'mc-es',122));
   return qs;
 }
+function assignDirections(items){
+  /* Ongeveer de helft per richting; items gaan naar de richting die het zwakst is. */
+  const n=items.length,esCount=Math.ceil(n/2);
+  const scored=items.map((it,i)=>{
+    const st=S.strength[it.es];
+    const need=st?dirLevel(st,'nl-es')-dirLevel(st,'es-nl'):0;
+    return{i,need};
+  }).sort((a,b)=>b.need-a.need||a.i-b.i);
+  const dirs=new Array(n);
+  scored.forEach((x,rank)=>{dirs[x.i]=rank<esCount?'es-nl':'nl-es'});
+  return dirs;
+}
 function questionsForItems(items,seedBase){
-  const wordTypes=['mc-nl','type','listen','mc-es'];
-  const sentTypes=['build','listen','speak','mc-nl'];
+  const dirs=assignDirections(items);
+  let esTurn=0,nlTurn=0;
   return items.map((it,i)=>{
-    const types=it.sentence?sentTypes:wordTypes;
-    return makeQuestion(it,types[i%types.length],seedBase+i*13,{review:true});
+    let type;
+    if(dirs[i]==='es-nl'){
+      type=['mc-nl','listen'][esTurn++%2];
+    }else if(it.sentence){
+      type=['build','speak','mc-es'][nlTurn++%3];
+    }else{
+      type=['mc-es','type'][nlTurn++%2];
+    }
+    return makeQuestion(it,type,seedBase+i*13,{review:true,speakMode:(i%2?'produce':'repeat')});
   });
 }
 function buildDailyQuestions(){
@@ -447,7 +556,18 @@ function buildReviewQuestions(){return buildWeakQuestions()}
 
 /* ---------- Schermen ---------- */
 let tab='learn';
-function isUnlocked(idx){return idx===0||!!S.completed[ALL_LESSONS[idx-1].id]||!!S.completed[ALL_LESSONS[idx].id]}
+function isCoreLesson(l){return !/lx|lmix/.test(l.id)}
+function isUnlocked(idx){
+  const lesson=ALL_LESSONS[idx];
+  if(!lesson||idx===0||S.completed[lesson.id])return true;
+  /* al verder dan deze les? dan nooit opnieuw vergrendelen (nieuwe tussenlessen) */
+  for(let i=idx+1;i<ALL_LESSONS.length;i++)if(S.completed[ALL_LESSONS[i].id])return true;
+  /* vorige kernles voltooid = ontgrendeld; tussenlessen blokkeren de kernroute niet */
+  for(let i=idx-1;i>=0;i--){
+    if(isCoreLesson(ALL_LESSONS[i]))return !!S.completed[ALL_LESSONS[i].id];
+  }
+  return true;
+}
 function render(){
   renderStats();
   const el=$('#screen');
@@ -458,6 +578,7 @@ function render(){
       html+='<div class="reviewcard"><h2>🔁 Herhaling van vandaag</h2>'
         +'<p><b>'+due.length+'</b> woord'+(due.length===1?'':'en')+' en zinnen zijn aan de beurt om te herhalen. '
         +'Zo blijft het hangen, net als bij Duolingo.</p>'
+        +'<div class="dirline">'+directionLine(due.slice(0,12))+'</div>'
         +'<button class="bigbtn orange" id="dailyBtn">Start herhaling · +XP</button></div>';
     }else if(known){
       html+='<div class="reviewcard done"><h2>✅ Alles bijgewerkt</h2>'
@@ -483,7 +604,7 @@ function render(){
       });
       html+='</div>';
     });
-    html+='<div class="version">Versie 3 · 21 december 2026</div>';
+    html+='<div class="version">Versie 4 · 21 december 2026</div>';
     el.innerHTML=html;
     el.querySelectorAll('[data-lesson]').forEach(b=>b.addEventListener('click',()=>startLesson(b.dataset.lesson)));
     const db=$('#dailyBtn');if(db)db.addEventListener('click',startDailyReview);
@@ -498,7 +619,7 @@ function render(){
       +'<p><b>'+items.length+'</b> zinnen klaar om te oefenen</p>'
       +'<button class="bigbtn orange" id="speakBtn">🎤 Start spreken</button>'
       +(getSpeechRec()?'':'<p class="muted">Let op: microfoonherkenning werkt niet in deze browser. Open de app in Safari op je iPhone, of gebruik de zelfcheck-knop in de oefening.</p>')
-      +'</div><div class="version">Versie 3 · 21 december 2026</div>';
+      +'</div><div class="version">Versie 4 · 21 december 2026</div>';
     $('#speakBtn').addEventListener('click',startSpeakPractice);
   }
   else if(tab==='review'){
@@ -510,6 +631,7 @@ function render(){
       +(due.length
         ?'<div class="reviewcard"><h2>📅 Vandaag aan de beurt: '+due.length+'</h2>'
           +'<p>Een korte mix van meerkeuze, typen, luisteren, bouwen en spreken. Levert XP op voor je dagdoel.</p>'
+          +'<div class="dirline">'+directionLine(due.slice(0,12))+'</div>'
           +'<button class="bigbtn orange" id="dailyBtn">Start herhaling van vandaag</button></div>'
         :'<div class="reviewcard done"><h2>✅ Alles bijgewerkt</h2>'
           +'<p>'+(known?'Er is vandaag niets aan de beurt. Morgen staat er weer herhaling klaar.':'Doe eerst een les, dan verschijnt hier je herhaling.')+'</p></div>')
@@ -517,7 +639,7 @@ function render(){
       +'<p class="muted">'+(weak.length?'Je hebt <b>'+weak.length+'</b> zwakke woorden en zinnen. Dex pakt automatisch de zwakste eerst. Goed antwoorden levert ook hartjes op.'
         :(known?'Geen zwakke woorden, sterk bezig! Je kunt nog wel extra oefenen met alles wat je kent.':'Nog niets geleerd.'))+'</p>'
       +'<button class="bigbtn" id="weakBtn" '+(known?'':'disabled')+'>Oefen zwakke woorden</button></div>'
-      +'<div class="version">Versie 3 · 21 december 2026</div>';
+      +'<div class="version">Versie 4 · 21 december 2026</div>';
     const db=$('#dailyBtn');if(db)db.addEventListener('click',startDailyReview);
     const wb=$('#weakBtn');if(wb)wb.addEventListener('click',startWeakPractice);
   }
@@ -526,7 +648,7 @@ function render(){
     el.innerHTML='<h2>📖 Mijn woorden ('+entries.length+')</h2>'
       +(entries.length?'<input type="text" class="search" id="wordSearch" placeholder="Zoek een woord…"><div id="wordList"></div>'
         :'<div class="card center"><div class="huge">🌱</div><p class="muted">Nog geen woorden geleerd. Doe je eerste les, dan verschijnen ze hier.</p></div>')
-      +'<div class="version">Versie 3 · 21 december 2026</div>';
+      +'<div class="version">Versie 4 · 21 december 2026</div>';
     if(entries.length){
       const draw=q=>{
         const t=todayStr();
@@ -544,7 +666,10 @@ function render(){
             const badge=it?(it.due<=t?'<span class="duebadge">vandaag herhalen</span>'
               :(it.due===addDaysStr(t,1)?'<span class="soonbadge">morgen</span>':'')):'';
             return '<div class="word"><div><b>'+esc(es)+'</b>'+badge+'<small>'+esc(nl)+'</small>'
-              +'<div class="wordmeta">'+dots+' sterkte '+lv+'/5</div></div>'
+              +'<div class="wordmeta">'+dots+' sterkte '+lv+'/5<br>'
+              +(it&&it.dirs?((it.dirs['es-nl'].good>0?'🇪🇸→🇳🇱 begrijpen ✓':'🇪🇸→🇳🇱 begrijpen: nog oefenen')
+                +' · '+(it.dirs['nl-es'].good>0?'🇳🇱→🇪🇸 zelf zeggen ✓':'🇳🇱→🇪🇸 zelf zeggen: nog oefenen')):'')
+              +'</div></div>'
               +'<button data-say="'+esc(es)+'" aria-label="Uitspraak">🔊</button></div>';
           }).join(''):'<p class="muted center">Niets gevonden.</p>');
         $('#wordList').querySelectorAll('[data-say]').forEach(b=>b.addEventListener('click',()=>speak(b.dataset.say)));
@@ -566,7 +691,7 @@ function render(){
       +'<input type="file" id="importFile" accept="application/json,.json" style="display:none"></div>'
       +'<div class="card"><h3>📱 Op beginscherm zetten</h3><p class="muted">Open deze pagina in Safari, tik op Delen en kies “Zet op beginscherm”. Open de app daarna altijd via dat icoon.</p></div>'
       +'<button class="bigbtn ghost" id="resetBtn">Voortgang wissen</button>'
-      +'<div class="version">Spaans met Dex · Versie 3 · 21 december 2026</div>';
+      +'<div class="version">Spaans met Dex · Versie 4 · 21 december 2026</div>';
     $('#goalSel').addEventListener('change',e=>{S.goal=+e.target.value;save();renderStats()});
     $('#exportBtn').addEventListener('click',()=>{
       const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
@@ -625,7 +750,7 @@ function speakPracticeItems(){
 function startSpeakPractice(){
   const items=seededShuffle(speakPracticeItems(),Date.now()%100000).slice(0,8);
   if(!items.length)return;
-  const qs=items.map(it=>({type:'speak',sentence:true,practice:true,es:it.es,nl:it.nl,prompt:it.es,answer:it.es}));
+  const qs=items.map((it,i)=>({type:'speak',dir:'nl-es',speakMode:i%2?'produce':'repeat',sentence:true,practice:true,es:it.es,nl:it.nl,prompt:it.es,answer:it.es}));
   session={kind:'speak',lesson:null,queue:qs,total:qs.length,done:0,correct:0,mistakes:0,skipped:0,goodStreak:0,selected:null,built:[],checked:false};
   openLesson();dexSay('start');
 }
@@ -697,23 +822,40 @@ function showQuestion(){
   }
   if(q.type==='speak'){
     const supported=!!getSpeechRec();
-    html='<div class="qtype">🎤 Zeg het hardop na</div>'
+    const produce=q.speakMode==='produce';
+    html='<div class="qtype">🎤 '+(produce?'Zeg het in het Spaans':'Zeg het hardop na')+'</div>'
       +(session.kind==='speak'?'<div class="scorebar"><span>⭐ Score: '+session.correct+' goed</span><span>'+(session.done+1)+' / '+session.total+'</span></div>':'')
-      +'<div class="prompt">'+esc(q.es)+' <button class="speak" style="width:46px;height:46px;font-size:21px;vertical-align:middle" id="sayExample" aria-label="Luister naar voorbeeld">🔊</button></div>'
-      +'<p class="muted">Betekenis: <b>'+esc(q.nl)+'</b>. Luister eerst naar het voorbeeld, tik dan op de microfoon en zeg het na.</p>'
-      +(supported
-        ?'<div class="micwrap"><button class="micbtn" id="micBtn" aria-label="Microfoon starten">🎤</button><div class="muted" id="micLabel">Tik en spreek</div></div>'
-          +'<div class="transcript" id="transcript" aria-live="polite">Hier zie je wat ik hoor…</div>'
-        :'<div class="speakmsg warn"><b>Spreken werkt niet in deze browser.</b><br>Microfoonherkenning is hier niet beschikbaar, bijvoorbeeld in de beginscherm-app. Open deze app in <b>Safari</b> op je iPhone om echt met de microfoon te oefenen. Hier kun je jezelf controleren:</div>')
+      +(produce
+        ?'<div class="prompt">Zeg in het Spaans:<br>“'+esc(q.nl)+'”</div>'
+          +'<div id="hintZone"><button class="hintbtn" id="hintBtn">💡 Hint: toon het Spaans</button></div>'
+        :'<div class="prompt">'+esc(q.es)+' <button class="speak" style="width:46px;height:46px;font-size:21px;vertical-align:middle" id="sayExample" aria-label="Luister naar voorbeeld">🔊</button></div>'
+          +'<p class="muted">Betekenis: <b>'+esc(q.nl)+'</b>. Luister eerst naar het voorbeeld, tik dan op “Spreek nu” en zeg het na.</p>')
+      +(supported?''
+        :'<div class="speakmsg warn"><b>Microfoon-herkenning werkt niet in deze browser/app.</b><br>'
+          +'Dat gebeurt vaak in de beginscherm-app op iPhone. Open de app in <b>Safari</b> voor echte herkenning. '
+          +'Hier kun je opnemen en terugluisteren, jezelf controleren, of gewoon overslaan — dat kost nooit een hartje.</div>')
+      +'<div class="transcript" id="transcript" aria-live="polite">'+(supported?'Hier zie je wat ik hoor…':'Zeg het hardop en controleer jezelf hieronder.')+'</div>'
       +'<div id="speakMsg"></div>'
-      +'<div id="speakFallback" style="display:'+(supported?'none':'block')+'">'
-      +'<button class="bigbtn ghost" id="selfCheckBtn">✅ Ik heb het hardop gezegd (zelfcheck)</button></div>';
+      +'<div id="recordZone"></div>'
+      +'<div class="speaka-actions">'
+      +'<button class="bigbtn orange" id="micBtn" '+(supported?'':'disabled')+'><span id="micLabel">🎤 Spreek nu</span></button>'
+      +(canRecord()?'<button class="bigbtn ghost" id="recordBtn">🎙️ Neem op &amp; luister terug</button>':'')
+      +'<button class="bigbtn '+(supported?'ghost':'orange')+'" id="selfCheckBtn">✅ Ik heb het hardop gezegd (zelfcheck)</button>'
+      +'<button class="bigbtn ghost" id="skipBtn">⏭️ Overslaan (geen hartje kwijt)</button>'
+      +'</div>';
     body.innerHTML=html;
-    foot.innerHTML='<button class="bigbtn ghost" id="skipBtn">Overslaan</button>';
+    foot.innerHTML='<p class="muted center" style="margin:4px 0">Overslaan en zelfcheck werken altijd, ook zonder microfoon.</p>';
     const ex=$('#sayExample');if(ex)ex.addEventListener('click',()=>speak(q.es));
+    const hint=$('#hintBtn');
+    if(hint)hint.addEventListener('click',()=>{
+      $('#hintZone').innerHTML='<p class="muted">Het Spaans is: <b>'+esc(q.es)+'</b> '
+        +'<button class="speak" style="width:42px;height:42px;font-size:19px;vertical-align:middle" id="sayExample" aria-label="Luister naar voorbeeld">🔊</button></p>';
+      const ex2=$('#sayExample');if(ex2)ex2.addEventListener('click',()=>speak(q.es));
+    });
     $('#skipBtn').addEventListener('click',skipQuestion);
-    const sc=$('#selfCheckBtn');if(sc)sc.addEventListener('click',()=>finishSpeakQuestion('',true));
-    const mic=$('#micBtn');if(mic)mic.addEventListener('click',()=>toggleMic(q));
+    $('#selfCheckBtn').addEventListener('click',()=>finishSpeakQuestion('',true));
+    const mic=$('#micBtn');if(mic&&supported)mic.addEventListener('click',()=>toggleMic(q));
+    const rb=$('#recordBtn');if(rb)rb.addEventListener('click',()=>toggleRecord(q));
     window.scrollTo(0,0);
     return;
   }
@@ -762,7 +904,9 @@ function advanceQuestion(){
 }
 function skipQuestion(){
   if(!session||session.checked)return;
+  const q=currentQ();
   stopRec();
+  if(q&&q.type==='speak')dexSay('speakSkip');
   session.skipped=(session.skipped||0)+1;
   advanceQuestion();
 }
@@ -776,7 +920,7 @@ function finishSpeakQuestion(heard,selfCheck){
   S.speakCorrect=(S.speakCorrect||0)+1;
   if(session.goodStreak>0&&session.goodStreak%3===0)dexSay('streak3');else dexSay('speakGood');
   save();renderStats();
-  const mic=$('#micBtn');if(mic)mic.disabled=true;
+  ['micBtn','recordBtn','selfCheckBtn','skipBtn'].forEach(id=>{const b=document.getElementById(id);if(b)b.disabled=true});
   const foot=$('#lessonFooter');
   foot.className='footer good';
   foot.innerHTML='<div class="feedback">✅ '+(selfCheck?'Zelfcheck genoteerd, goed bezig!':'¡Muy bien! Goed uitgesproken!')+'</div>'
@@ -793,16 +937,21 @@ function speakAlmost(q,heard){
   const label=$('#micLabel');if(label)label.textContent='Tik en probeer opnieuw';
 }
 function toggleMic(q){
-  if(activeRec){stopRec();const mic=$('#micBtn');if(mic)mic.classList.remove('listening');
-    const label=$('#micLabel');if(label)label.textContent='Tik en spreek';return}
+  if(session&&session.checked)return;
+  if(activeRec){ /* tweede tik = stoppen, knoppen blijven werken */
+    stopRec();resetSpeakButtons();
+    const box=$('#transcript');if(box)box.textContent='Gestopt. Probeer opnieuw, doe de zelfcheck of sla over.';
+    return;
+  }
   const Rec=getSpeechRec();
-  if(!Rec)return;
+  if(!Rec){showMicProblem('Microfoon-herkenning is niet beschikbaar in deze browser/app. Open de app in Safari, of gebruik opnemen/zelfcheck/overslaan hieronder.');return}
   let rec;
-  try{rec=new Rec()}catch(e){showMicProblem('De microfoon kon niet starten op dit apparaat.');return}
+  try{rec=new Rec()}catch(e){showMicProblem('De microfoon kon niet starten op dit apparaat. Gebruik de zelfcheck of sla over.');return}
   rec.lang='es-ES';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=3;
   const mic=$('#micBtn'),label=$('#micLabel'),box=$('#transcript'),msg=$('#speakMsg');
   if(msg)msg.innerHTML='';
-  let gotFinal=false;
+  let gotFinal=false,finished=false;
+  const done=()=>{clearRecTimer();if(activeRec===rec)activeRec=null;resetSpeakButtons()};
   rec.onresult=(ev)=>{
     let interim='',finals=[];
     for(let i=ev.resultIndex;i<ev.results.length;i++){
@@ -813,7 +962,7 @@ function toggleMic(q){
     const shown=(finals[0]||interim||'').trim();
     if(box&&shown){box.textContent='“'+shown+'”';box.classList.add('heard')}
     if(finals.length&&!gotFinal){
-      gotFinal=true;
+      gotFinal=true;finished=true;done();
       const match=finals.find(t=>norm(t)===norm(q.answer));
       if(match)finishSpeakQuestion(match.trim(),false);
       else speakAlmost(q,(finals[0]||'').trim());
@@ -821,39 +970,80 @@ function toggleMic(q){
   };
   rec.onerror=(ev)=>{
     const err=(ev&&ev.error)||'';
+    finished=true;done();
     if(err==='not-allowed'||err==='service-not-allowed'){
-      showMicProblem('De microfoon is geweigerd. Sta hem toe via de melding in Safari, of ga op je iPhone naar Instellingen → Safari → Microfoon en kies “Vragen” of “Sta toe”. Daarna kun je het opnieuw proberen, of gebruik de zelfcheck hieronder.');
+      showMicProblem('De microfoon is geweigerd. Sta hem toe via de melding in Safari, of ga op je iPhone naar Instellingen → Safari → Microfoon en kies “Vragen” of “Sta toe”. Je kunt ook opnemen, de zelfcheck doen of overslaan.');
     }else if(err==='no-speech'){
-      if(label)label.textContent='Ik hoorde niets, tik en probeer opnieuw';
+      showMicProblem('Ik hoorde niets. Tik op “Spreek nu” en zeg het meteen hardop, of doe de zelfcheck / sla over.');
     }else if(err==='audio-capture'){
-      showMicProblem('Ik kan geen microfoon vinden op dit apparaat. Gebruik de zelfcheck hieronder of sla de vraag over.');
+      showMicProblem('Ik kan geen microfoon vinden op dit apparaat. Gebruik opnemen, de zelfcheck of sla over.');
     }else if(err==='network'){
-      showMicProblem('Spraakherkenning heeft internet nodig en dat lukte nu niet. Probeer het opnieuw of gebruik de zelfcheck hieronder.');
-    }else if(err!=='aborted'){
-      if(label)label.textContent='Dat ging mis, tik en probeer opnieuw';
+      showMicProblem('Spraakherkenning heeft internet nodig en dat lukte nu niet. Probeer opnieuw, of gebruik de zelfcheck / sla over.');
+    }else if(err==='aborted'){
+      if(box)box.textContent='Gestopt. Probeer opnieuw, doe de zelfcheck of sla over.';
+    }else{
+      showMicProblem('Dat ging mis met de microfoon. Probeer opnieuw, of gebruik de zelfcheck / sla over.');
     }
   };
-  rec.onend=()=>{
-    if(activeRec===rec)activeRec=null;
-    if(mic)mic.classList.remove('listening');
-    if(label&&!session.checked&&label.textContent==='Ik luister… zeg het maar')label.textContent='Tik en spreek';
-  };
+  rec.onend=()=>{done()};
   activeRec=rec;
   try{
     rec.start();
     if(mic)mic.classList.add('listening');
-    if(label)label.textContent='Ik luister… zeg het maar';
-    if(box){box.textContent='Ik luister…';box.classList.remove('heard')}
+    if(label)label.textContent='⏹️ Ik luister… tik om te stoppen';
+    if(box){box.textContent='Ik luister… zeg het maar';box.classList.remove('heard')}
+    clearRecTimer();
+    recTimer=setTimeout(()=>{
+      if(gotFinal||finished)return;
+      finished=true;
+      try{rec.stop()}catch(e){}
+      done();
+      showMicProblem('Ik hoorde niets binnen 8 seconden. Probeer opnieuw, doe de zelfcheck of sla over — je zit nooit vast.');
+      const b=$('#transcript');if(b)b.textContent='Niets gehoord. Probeer opnieuw of sla over.';
+    },8000);
   }catch(e){
-    activeRec=null;
-    showMicProblem('De microfoon kon niet starten. Probeer het opnieuw, of gebruik de zelfcheck hieronder.');
+    activeRec=null;clearRecTimer();resetSpeakButtons();
+    showMicProblem('De microfoon kon niet starten. Probeer opnieuw, of gebruik de zelfcheck / sla over.');
   }
+}
+function toggleRecord(q){
+  const zone=$('#recordZone'),btn=$('#recordBtn');
+  if(mediaRec&&mediaRec.state==='recording'){stopRecording(false);return}
+  if(!canRecord()){showMicProblem('Opnemen kan niet in deze browser. Doe de zelfcheck of sla over.');return}
+  navigator.mediaDevices.getUserMedia({audio:true}).then(stream=>{
+    mediaStream=stream;mediaChunks=[];
+    let mr;
+    try{mr=new MediaRecorder(stream)}catch(e){
+      stopRecording(true);
+      showMicProblem('Opnemen kon niet starten. Doe de zelfcheck of sla over.');return;
+    }
+    mediaRec=mr;
+    mr.ondataavailable=e=>{if(e.data&&e.data.size)mediaChunks.push(e.data)};
+    mr.onstop=()=>{
+      try{if(mediaStream)mediaStream.getTracks().forEach(t=>t.stop())}catch(e){}
+      mediaStream=null;mediaRec=null;
+      if(btn)btn.textContent='🎙️ Opnieuw opnemen';
+      if(recordedUrl){try{URL.revokeObjectURL(recordedUrl)}catch(e){}recordedUrl=null}
+      if(mediaChunks.length&&zone){
+        recordedUrl=URL.createObjectURL(new Blob(mediaChunks,{type:mediaChunks[0].type||'audio/mp4'}));
+        zone.innerHTML='<div class="speakmsg warn"><b>Luister jezelf terug</b> en vergelijk met het voorbeeld. Klinkt het goed? Tik dan op de zelfcheck hieronder.'
+          +'<audio controls src="'+recordedUrl+'"></audio></div>';
+      }else if(zone){
+        zone.innerHTML='<div class="speakmsg warn">Er is niets opgenomen. Probeer opnieuw, doe de zelfcheck of sla over.</div>';
+      }
+    };
+    mr.start();
+    if(btn)btn.textContent='⏹️ Stop opname';
+    if(zone)zone.innerHTML='<div class="speakmsg warn">🔴 Aan het opnemen… zeg de zin en tik op “Stop opname”.</div>';
+    setTimeout(()=>{if(mediaRec===mr&&mr.state==='recording')stopRecording(false)},15000);
+  }).catch(()=>{
+    showMicProblem('Microfoon-toestemming is geweigerd of niet beschikbaar. Sta hem toe in Safari (Instellingen → Safari → Microfoon), of doe de zelfcheck / sla over.');
+  });
 }
 function showMicProblem(text){
   const msg=$('#speakMsg');
-  if(msg)msg.innerHTML='<div class="speakmsg warn"><b>Microfoon-probleem.</b><br>'+esc(text)+'</div>';
-  const fb=$('#speakFallback');if(fb)fb.style.display='block';
-  const label=$('#micLabel');if(label)label.textContent='Tik om opnieuw te proberen';
+  if(msg)msg.innerHTML='<div class="speakmsg warn"><b>Even iets met de microfoon.</b><br>'+esc(text)+'</div>';
+  resetSpeakButtons();
 }
 function userAnswer(q){
   if(q.type==='build')return session.built.map(x=>x.t).join(' ');

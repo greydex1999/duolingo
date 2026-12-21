@@ -1,4 +1,4 @@
-const CACHE = "spaans-met-dex-v3";
+const CACHE = "spaans-met-dex-v4";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon.svg"];
 
 self.addEventListener("install", (event) => {

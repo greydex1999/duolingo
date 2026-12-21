@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spaans met Dex</title>
+<meta name="theme-color" content="#0e7c6b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Spaans Dex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--green:#0e7c6b;--green2:#12a594;--orange:#f59e0b;--orange2:#ea580c;--ink:#17352f;--muted:#5f7a73;--bg:#f2faf7;--card:#fff;--line:#d7e9e2;--red:#dc2626;--redbg:#fef2f2;--goodbg:#ecfdf5}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+#app{max-width:480px;margin:0 auto;min-height:100dvh;position:relative;padding-bottom:96px}
+header{position:sticky;top:0;z-index:20;background:rgba(242,250,247,.95);backdrop-filter:blur(8px);padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:10px}
+.logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--green),var(--green2));display:grid;place-items:center;font-size:24px}
+h1{font-size:21px;margin:0} .sub{font-size:12px;color:var(--muted)}
+.stats{margin-left:auto;display:flex;gap:6px;font-weight:800;font-size:14px}
+.pill{background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 9px;white-space:nowrap}
+.goal{margin-top:10px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 12px}
+.goalrow{display:flex;justify-content:space-between;font-size:13px;font-weight:700}
+.bar{height:12px;background:#e2efe9;border-radius:999px;overflow:hidden;margin-top:7px}
+.fill{height:100%;background:linear-gradient(90deg,var(--orange),var(--orange2));border-radius:999px;transition:width .4s}
+main{padding:16px}
+.unit{margin:22px 0 8px;background:linear-gradient(135deg,var(--green),var(--green2));color:#fff;border-radius:20px;padding:16px;box-shadow:0 6px 16px rgba(14,124,107,.18)}
+.unit.orange{background:linear-gradient(135deg,#f59e0b,#ea580c)}
+.unit h2{margin:0;font-size:19px}.unit p{margin:4px 0 0;opacity:.92;font-size:13px}
+.path{display:flex;flex-direction:column;align-items:center;gap:14px;padding:14px 0 4px}
+.lessonwrap{display:flex;flex-direction:column;align-items:center;gap:5px;width:100%}
+.lessonwrap:nth-child(4n+2){transform:translateX(-62px)} .lessonwrap:nth-child(4n+3){transform:translateX(0)} .lessonwrap:nth-child(4n+4){transform:translateX(62px)}
+.node{width:76px;height:76px;border-radius:50%;border:0;border-bottom:7px solid rgba(0,0,0,.18);font-size:32px;background:#fff;box-shadow:0 5px 14px rgba(0,0,0,.08);cursor:pointer}
+.node.done{background:#bbf7d0}.node.current{background:#fde68a;animation:pulse 1.6s infinite}.node.locked{background:#e5e7eb;filter:grayscale(1);opacity:.65}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.ltitle{font-weight:800;font-size:14px;text-align:center}.lmeta{font-size:12px;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin:12px 0}
+.bigbtn{display:block;width:100%;border:0;border-bottom:5px solid rgba(0,0,0,.18);border-radius:16px;padding:16px;font-size:17px;font-weight:900;background:var(--green);color:#fff;cursor:pointer;margin:10px 0}
+.bigbtn.orange{background:var(--orange2)} .bigbtn.ghost{background:#fff;color:var(--green);border:2px solid var(--line);border-bottom-width:5px}
+.bigbtn:disabled{opacity:.45}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(480px,100%);background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);z-index:30;padding-bottom:env(safe-area-inset-bottom)}
+nav button{border:0;background:none;padding:10px 2px 12px;font-size:12px;font-weight:800;color:var(--muted);cursor:pointer;position:relative}
+nav button span{display:block;font-size:23px} nav button.active{color:var(--green)}
+.badge{position:absolute;top:5px;right:calc(50% - 24px);background:var(--red);color:#fff;border-radius:999px;min-width:20px;height:20px;font-size:11px;display:grid;place-items:center;padding:0 5px}
+/* Les */
+#lessonView{display:none;min-height:100dvh;flex-direction:column;max-width:480px;margin:0 auto}
+.lesstop{display:flex;align-items:center;gap:12px;padding:16px}
+.close{width:42px;height:42px;border-radius:50%;border:0;background:#fff;font-size:20px;box-shadow:0 2px 8px rgba(0,0,0,.08);cursor:pointer}
+.lesstop .bar{flex:1;margin:0;height:16px}.lesstop .fill{background:linear-gradient(90deg,var(--green2),var(--green))}
+.hearts{font-weight:900;white-space:nowrap}
+.lessonbody{flex:1;padding:8px 18px 170px}
+.qtype{color:var(--orange2);font-weight:900;text-transform:uppercase;letter-spacing:.04em;font-size:12px}
+.prompt{font-size:27px;font-weight:900;line-height:1.25;margin:10px 0 18px}
+.speak{width:72px;height:72px;border-radius:50%;border:0;border-bottom:6px solid rgba(0,0,0,.18);background:var(--green2);color:#fff;font-size:32px;cursor:pointer}
+.opt{display:block;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-bottom-width:5px;border-radius:16px;padding:16px;font-size:18px;font-weight:750;margin:10px 0;cursor:pointer;color:var(--ink)}
+.opt.sel{border-color:var(--green);background:var(--goodbg)}
+input[type=text]{width:100%;font-size:20px;padding:16px;border:2px solid var(--line);border-radius:16px;outline:none;background:#fff;color:var(--ink)}
+input[type=text]:focus{border-color:var(--green2)}
+.buildzone{min-height:64px;border-bottom:3px dashed var(--line);display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;padding:8px 0}
+.bank{display:flex;flex-wrap:wrap;gap:9px;margin-top:22px}
+.chip{border:2px solid var(--line);border-bottom-width:4px;background:#fff;border-radius:13px;padding:11px 14px;font-size:17px;font-weight:800;cursor:pointer;color:var(--ink)}
+.chip.used{opacity:.25;pointer-events:none}.chip.inzone{background:var(--goodbg);border-color:var(--green2)}
+.footer{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(480px,100%);background:#fff;border-top:1px solid var(--line);padding:14px 16px calc(14px + env(safe-area-inset-bottom));z-index:25}
+.footer.good{background:var(--goodbg)} .footer.bad{background:var(--redbg)}
+.feedback{font-size:18px;font-weight:900;margin-bottom:4px}.explain{font-size:14px;margin-bottom:10px;line-height:1.4}
+.word{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:13px 14px;margin:9px 0}
+.word b{font-size:17px}.word small{display:block;color:var(--muted);font-size:14px}
+.word button{margin-left:auto;width:44px;height:44px;border-radius:50%;border:0;background:var(--goodbg);font-size:20px;cursor:pointer}
+.search{margin-bottom:8px}
+.muted{color:var(--muted)} .center{text-align:center} .huge{font-size:64px}
+select{font-size:16px;padding:12px;border-radius:12px;border:2px solid var(--line);width:100%;background:#fff}
+.version{text-align:center;color:var(--muted);font-size:12px;margin:24px 0 4px}
+.overlay{position:fixed;inset:0;background:rgba(10,35,30,.55);z-index:60;display:grid;place-items:end center}
+.sheet{background:#fff;width:min(480px,100%);border-radius:24px 24px 0 0;padding:22px 18px calc(20px + env(safe-area-inset-bottom));text-align:center}
+.sheet h2{margin:6px 0}.sheet p{color:var(--muted);line-height:1.45}
+/* Dex */
+#dex{position:fixed;right:max(12px,calc(50% - 228px));bottom:92px;z-index:40;display:flex;align-items:flex-end;gap:8px;pointer-events:none}
+#dex.inlesson{bottom:118px}
+#dex img{width:58px;height:58px;border-radius:50%;object-fit:cover;border:3px solid #fff;box-shadow:0 5px 16px rgba(0,0,0,.25);pointer-events:auto;cursor:pointer;background:#fff}
+#bubble{max-width:210px;background:#fff;border:2px solid var(--line);border-radius:16px 16px 4px 16px;padding:10px 12px;font-size:13px;font-weight:700;line-height:1.35;box-shadow:0 5px 16px rgba(0,0,0,.12);opacity:0;transform:translateY(6px);transition:.25s}
+#bubble.show{opacity:1;transform:none}
+@media(max-width:380px){.lessonwrap:nth-child(4n+2){transform:translateX(-44px)}.lessonwrap:nth-child(4n+4){transform:translateX(44px)}.stats{font-size:12px}.pill{padding:5px 7px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="top">
+      <div class="logo">🇪🇸</div>
+      <div><h1>Spaans met Dex</h1><div class="sub">Elke dag een beetje Spaans</div></div>
+      <div class="stats">
+        <div class="pill" title="Dagstreak">🔥 <span id="streak">0</span></div>
+        <div class="pill" title="XP">⭐ <span id="xp">0</span></div>
+        <div class="pill" title="Hartjes">❤️ <span id="hearts">5</span></div>
+      </div>
+    </div>
+    <div class="goal">
+      <div class="goalrow"><span>🎯 Dagdoel</span><span id="goalText">0 / 30 XP</span></div>
+      <div class="bar"><div class="fill" id="goalFill" style="width:0%"></div></div>
+    </div>
+  </header>
+  <main id="screen"></main>
+  <nav id="tabs">
+    <button data-tab="learn"><span>🗺️</span>Leren</button>
+    <button data-tab="review"><span>🔁</span>Herhalen</button>
+    <button data-tab="words"><span>📖</span>Woorden</button>
+    <button data-tab="more"><span>👤</span>Meer</button>
+  </nav>
+</div>
+
+<div id="lessonView">
+  <div class="lesstop">
+    <button class="close" id="stopBtn" aria-label="Les stoppen">✕</button>
+    <div class="bar"><div class="fill" id="lessonFill" style="width:0%"></div></div>
+    <div class="hearts">❤️ <span id="lessonHearts">5</span></div>
+  </div>
+  <div class="lessonbody" id="lessonBody"></div>
+  <div class="footer" id="lessonFooter"></div>
+</div>
+
+<div id="dex"><div id="bubble"></div><img id="dexImg" alt="Dex" title="Dex"></div>
+<div id="overlay"></div>
+
+<script>
+"use strict";
+const DEX_IMG="data:image/webp;base64,UklGRq4TAABXRUJQVlA4IKITAADwUwCdASoAAQABPlEmkEYjoiGhJBUJuHAKCWdu4XYBCB+9b2J/1XnDcr+O+87ZXoD0C/7H1nf371DueL5iv249Vr/s+rv+u77n/ZPUU6W3+z/9r0udVQlv8Pf3fhj+N/Of4H8yf7zzfYjvx/7i/qv8J6ReE/x21DvyH+pf5nfF7S+gj3Y/5f+D8anVQ75+wH/Lv6f/0PVbwZPs3/Y9gT+ff3f9nfdh/uP2y9Gf1Z/7vcK/nn9u/7vA4DwwldD0Q3X9MjzLqhYFgzvhd3d3d3dzd9yMBlPiaU6MfWecMP0X7lnmsybnSSawlfUqdAjsZebtMIrUcncM1e0Qu9Gj2K4UImQKavK/B47u7u7u6BqccJ7kVykagcOgBpXoqXG+dpy6/ClaDR0grf/7+UYHvdkDPsrtGg9S+VuDy4iDUJAIE50kmriNk4jZgLJ6bv0BTsBYIEyIk70EG95QVpGagLsi0BDbNYnBbe3yVpwlFlv8DQkp/aQRm12NbvkuXh4iTt72wiw+nAYPTUugq50kmrYkhDiiKCgUM1f2kU9uY7xqJmNjHhnV6ZWLV7nswNoQptIfwiLUC87u7oJzXuiIK8vbTss8riowdbkY2bl49J9Cc7z832Qbrf2SwK+FK0FqxWY7fWecRj5W8uqj5LCZYTrDNJonOgqFOyZSlRGAbr3pI0fqh9PfWxdVvkrTcFPmJxC68NKWz75rYuSWPjT9eqs4zdaxvvkWQqh5molsGjyfkkG4ewFn1UGKbXuqzXEr1CQdVkpf5r2C8kg/JO7u7pRnE3zeV7zsVAI71U2/8k7u7u55BbZjQ74ao4TR4qQbwhprfJWnBzXwOFvZnZVpb6XwDN3V3aliZEkhi1pwlnSSPehm1F7/IkW6wBnDJaI1Go3+pgRywVpEAAD+/9uZLXMP+MdzJXJQcxDBqyCf9FUrUzEN5ziq9T9DLfgJ3zeoYgfWSBcXo5Jz8NVGR4kHa8P4cJU/jdJvBhigo1rYiUnYwbTmj0mee4AWA+ObYw/sgh5LZ9qJig5sSqefESJzQJ6lP7aY1U4kX3j6PEdH/B5If5Dl8/HOk6muznqoKFBEkFmW0UbtztrGcNhDj7UpsYfTg/R1JlSi7ifphulGvKJEcQ4E+GKe80TzWqpdQpPCWD+gebmNi33s3J3l1q/ySQff/kVSCorlsr4XdpscKqFOGAt/LDrL75DE/7H+ICtNLenUW3gNpO/HjUVwQgbfMMalQQzZLQEAVcZvnThQUANGJtQSYjoJZ4wuMs/feLZMlu7ip8VXfEVwXdiueReepAiLb2KoN0/neow/BcZbshZTN209evrC1j7/nEVVG+OHNX/yJg1eVUbU6tX/gsCb9kzVTZDNnFY7NM/orAZm8/+JR9XaA/l39toub0+Bwf/dQL5ByNJgK5YZ7Y6ZT3fcY8MENDRgW7YexMSEyc0bHzG3jHGLRRTZoIWhzj0Uj7b3xju+3KQzm18Ey5o2+tpTgS6SKbrFC+URNVjLFKPDu9CYEwZ+OIh+fSN8VMWP8162re7+4re0m8UAwUAFLUsohH9D2x+im/c8g7B0eN0CZW3OjDgf+hnfN5fkW7SyL/uy6SzfKgMP0EnP5RUuSbJ+q5q0bw9zSb93XfmH2RMxOysJ5+xKehkUqo7+Ypm84SkJKdblPO2en7QThaTsfmynZW+btW6t8l8/p8J9rIRRaWMM0e8yDw2W1OKTRi0DwmSjmPuyOGuT7vwHbbAafUX3/GmoAxgrR5p6UaZuFxnmJchWZJ+Qph5GrjSiIefpXAU4dnwO201+eBDGwygkUejpkqaVFcyFSqfAfHESwpdxz8HatE65XD4FZLKGQDJQqoL32Jdpovr1rf22TPV5FFCXRWo9nQ3MQvEDlxXamUawKRXg55MF4PfUIzzINBRs58TV9W4BGVk88VnWmlx8/NBke4+yAqzhHznUupvSctnGz26BTEu0KT/9rtA2kjlCfY8JN/b9t1Bs20g66HEy+JDgDo4VGx3kF7/jqE3zjcSDpuq3ubhanrnVHWuU7joPABda26vZ9yEYL9smPnFzmLh54NcvYjp3JcbOWnLRE5ElNZwgNgHFvill4IEJttmQHfefGuZRjMqodspYxGAdDqp4TTEnskymtuocOVZ+NLgFFp1NO1u4vWD93/R5fVtRcyhgeHUKJlGUE9CmAYq0ZCaQPzAKEj8LAxMQjW9ZrSBJwAkbP8yEFmNWQ8pLfsbB36jbQsuMUH1yBUy/1MIfa81nS7YNN/0K4/8GwDTWyw3LTfvZrvLw6T0GkSq4gweB6meLXJoYHsnxYKrSHkhRCmBicKHo2XB4fZoHn8jQkkFPtkdZg99rn+NFF3P2tXIzGcXcjvkMDZ2CLRT6v5Aqr51KYr6sYhYvJ0QmNUDIZ9Lk1vzoeAloSRVz1/oHqxBq7W5z4nbe4IBrLLKl7qDoEKtUPjPdFkGf462ImpyzP3LyxUZRylmairb0Lfg9xcDWBSvvT2lEWGxkPSDMWtJ2h+SEcQIBSxoGtXYYOD486wNhN+l//mcjee9MYs6bzh3WmSKVFtIRMnG/Fh7LDYky2a6PhhCUi97LhG9SGyiJzpomX6qLCZ1UqHVh8aLrIHHj1hZs2tXCpwK4MVkSZj5INmPzXEzRbF0p343hAp2ZBf1tzv3pQIQnwG6vkhSmVUE/yf1qQjBMPGZPIZNAG30S5NqOMOGRezyZjTSsUDpOE+wIUtWYjo5xgMu45v3kOAVmahrrF+vlrc3YMRlj5ZEjp+jc7O5uyNja/9HKS/DBRdMwIO5Ofu7AjL0q2RHF//DM6WueF45MlS0LuWbfpPSc1pI4iT16+lK3gpfxC9TykSJrt8+MRWtY0BwbhFSNoCYmI0GueTVawiWrYulMxik+jBurCXnY2vtt7mNNSX2ez1FUvZAZBc30MTSvDAL4bAL9xMGZW7m4cylfPMM3erxNJcf/RzGgj0FBl0t715OEJkC+f5+6ISbQkp2N+5hawoXSPX9rDLZrDyY2bh/oQbCOyc6n6A/Y4b6dhajwKuKFe+u2MOSsgM2Gli3lv15VU51W40gbVtlJnbA7YGEj2Zj+Qz/sEyOELhPp5YwsWthtJd13rqoTKndn+q07F91bTgwZ9p+OKNC6eMqgZ2huqZeRkXAF6Pgf/9XsAr54PtqCeoqpSmykyGwYoRcD2ALAk5DR6BhQe7B7ZM7ySYCAE2rqDdtHyBBycJbUU/4HCUILFjLTA4qnTo3gc7cNM9N8RqaNs+TjJJiGrii6+2XywzWGpRaEguPOsHaWgE8FRCf5OQu5OSVuVR/L7j/hqnyFEtsYxYhErPW0igQGr4yFSk5Q9AQBNusHUDFmIUf66IXuUd81ZnCm4tFXRAR1P8QvXM7mRD1f7PgKuGH+y801a2Sf5LACWCN2gUIIG42vp3x0KjM8aEiJF+Wnhc2vBQnXawUkGelvo+vpZbDpZYSnWEiyDE3QNS/NwPCQMtb3li4prOXoBUD9t8wAhYFYVzoN5A9OBYihqoMo4WcxDQNJbaFGKaQNKpOSrIeMXDWuoSAOALD9trFjzmcrzJNUZk41ekunn9aVrVFqJ+T3gGoRTeQTE0F7vzSjng5ybnYqRv89OxtHyvqnNHe9XVJnPrPHw+pVZEOYf+8skMon7desm2sg6UDmi3hZfumNCRh7eJD32/Nh6CeVe1v1IbCsKFnupeoSJrmLINhpuigCJqZNCjsU+i9vrEdzNVniOTqNaqpLQmerzsAraGMPxNr+wFuvxbCCdeCJCCNndt+E4ZGryya+1HPCENEfrKK7irCXS4Gd3tFmnBn0RVIY3t3cCJ/Ax1K/okMmLB5lKdz9RgK17Po5uzGYJn4RNP2MoyP0BDH3xGuhQrWrj0aaUk9AbkVJoUgwrszQ0ibOXygdrEKiVQLl/Plou/uBB/MvbmAHhd/5Yy4cWnDohMl+HXaqY8EOla18K5mhWMJ9fBpZwGcL8uE6VblMQLBSFDg8tTANcCADFqhh1vKwcFI8cwzsXU+fOo4/88mdqL8CGEWGqgCPvWs0EVjEo/txTh/yzVvZCKXTdnnAiVt7Ssi+V8qJ67j0jco7Hj1xuwcHlCDEoraNXJcD4PF70M9+xXB5DHMtlhCp4Agp0AXYVqIkysfNA0XtbhrHBqnlwpgt/sq8NndgQX5C3CPNjqw8jfR5xZICsSRZCKTkKo2Jwh22h+RSd9Qgk7Qpn+UTZRIDJs76aMxsl7asysLkcaIJlu2BjNFM2HX86wi1vZXXLcAjhJZ3JhA/ZaZ+yYN9oCydfnQm0NVmL2VhJ+MvikZF2DReiPrr48BzNBChHXOQMWWGEqdtsK1fa1w/E6MPPsyrzwcr05pfURU60aZftPh0+e2YnOk3gaPH7CkC1y3dE+jolk+C2AXWzoUQaDRbq0vhskeop/CrvXvdte7JGMD7ZjN1L33jgpoNbDOsOF6ylB9R3S6YLIZACMZzMsS90u3nTK8g6YoYxj04MMe9nhxs0DLs97p3512eYvz5k6W4LypTNOniYjRkIEskNPy6FXTuDa7N22HaW9/1zFzvTz1qsL7/AR6rk2am+Nc78Z6pLvkHr9di86mbqZ1ocjYBjtONgpjwbF8EAZVG/iTad4aMiR9u+ARgjnCoV+xPJRQmFfdI/jHqPG8dQO63E7ig6m1sFgs9u+gVR+xXS88JjFMVl0Ph4LToMd6v6Rv209EOvgBuYtJqDcHxRFx57kmCbiET34opIR++j98kF6mcP0RREFf9E6kpca23+hHhJbQFkJsyvzey/B6FE4vnUIt3AxfcMIHMpkXSRjTwC7bO47Ilm01qSh8ut/Bu9OpWTs+SZbQ3UMDPw+hWg1Nq9xWzc6BW7SWwR1yyWQFAKlyA8Mztp1va6qxQff62aTLz+NTsnpqDeyhgW/JxyIj+u6056K4FtxWOduYs0NKsKEUXJHrG+Ndila9B6MM06JbP/szIKogUP/YivroUmwp2bbFJFTd3vC7RRPiKVBQGPtM+Gu1iWlt3v0vuQfIk+td7FRkv95CfaLt1CWw3kWBBLxzuzrQMf2LxzxVAeAyL23b+l28906ozg9PhV5/CeQJ4Xaw9yQ7nWEvN3QPLo75Ddw+funSy/f5MH1X+8bHO1RWjp4SivAYGOGsw8120RRJy6dyyK5VO7XcNQrBEcUg9kMeE2AbZHcnXpGaopdfjalhIJXRYthlcl3ibL2MuJlqOkId7HZ8kZJS7R6vqCj95NzIMIstGDTGF+y00uZq1g8yjjsfYyeAKDHkvhk5l+8yGkz5WIL4/5EEXPWJxMJMzLL5Q+dAIqRBfbUvY0svn+VEcCU8yAXHe5E5yhlE2r3vSZUBgdQBoRaYkOTytXDanhZhmcVn6QN7nGTNotbwoPDMk/RZ/Je0dL498NiaPUYvLHf1WlbYeX6Y/6sbhZnCnrcHP6irZIhoAdbTPQGNPI1C6b8yMKzuqm5vjAzyjOiYXQ7PdJwwPnVSyMjaOeUSAIlIkaaVabVmpXtmjTuQN6V+6lmWN+lI2TfJM6apILZLWfMGZ0U1w+KwqQOB4m1exYXirLjpB8X/1FbS4faQF3W2yDwvJeq0mF/RIkQymglUCja0ulMAGnU52iHlLrEEdOEkfdffONLa+8+Ud4CprbQ/jGgC+PQZEtoP5/veY/189LkuM/wjGFmCizTzxtiuxBTWSx67P/Xni/lDXye5mEisITCQNQBhS6XemP95TN+NbT/RVcMYtohXFTcuhyqoEssxVNdBFBVsxzUnR7fFxltDMqFXDSrm0+ChWf/FeQYo48Bl7ADRxhG77gMmZImcCoLj1tNj+YQc7QX6yvNdQkr2cclY5CHfvYZ13TIPrFdUsSGCheboDBUcbGJHDmEXOZaISmIyzsSjhjWuDtvlxB9jfLOm0Cc3oD9hPBM6XFw78aHuzIE3qJui//qV0a3knQkjW1XxcogDwFzHo894keg1MtDdaL/GAQtZ7LvCbL2ayi8ROc/179S7GhjpZ+vJ07mJ2agWXTCj0skG/1bDoOlyR6kBTENcmF+2RHbmcqqnC/zCMgdeUbEFEHTNMMx2GLz9LQDlbyZq96z2bhw535kMxnrkGAo8DUAWORHgjDg3E4np/JOQlBD1NeUubBbknU7WBQG9+pmid0ya9w/W4nnvo/7Qe6TU4/bxSqe4r1QI9N1AL1FLk9B7AC74JKdats8XT+AH53UVSA7a//VMR6X2ud/nVrs8PsKs8M3elN0Z3GLmsUI0MFVsPXGDQb0FfuyYuuFRlJjWggk/y/LCb92N2XiUZnDfx43meb3B2zMLCR1lH1Oh39K1YjedAXBgFMEXTIYVKB7jid55j6kwsm5ywu13TTfY0speXBLfIHgCdbM7fRzvha6PrfAXxi04vBzUqP/R1JcjqEPoHCnihrxGAONVErICvqj8t2Ahm2WNPOIged/vDmrQlhpC+TG092B78Rf+WVn7emafvdgEXHpAeQh7IQETTwKkoIaXj93QLeFrfPKJSqhQ4/jLQts3GSh6SHaezqeoVOJD+I3aSbtNahWiAQSMd/3KLOVIbbPsNsiHleu/1DwrGU4lvbsgO2FFQZYs1exxVk/EmiAECcTjGHBzMNAUTAt+K+ZEQaRINTT1Z8RqHcUbPaLf2rLoRT59PcH+0frULBU2Bs0iGzFjUoiDD9CHC4RfOcsXXfsGHH9HiAAAA";
+document.getElementById('dexImg').src=DEX_IMG;
+
+/* ---------- Lesinhoud: [Spaans, Nederlands] ---------- */
+const UNITS=[
+{id:"u1",icon:"👋",title:"Unit 1 · Begroeten & voorstellen",desc:"Zeg hallo en stel jezelf voor",lessons:[
+ {id:"u1l1",icon:"👋",title:"Hallo zeggen",tip:"¡Hola! gebruik je de hele dag. 's Ochtends zeg je buenos días, 's middags buenas tardes en 's avonds buenas noches.",words:[["hola","hoi"],["buenos días","goedemorgen"],["buenas tardes","goedemiddag"],["buenas noches","goedenavond"],["gracias","bedankt"],["por favor","alsjeblieft"]],sentences:[["Hola, ¿qué tal?","Hoi, hoe gaat het?"],["Buenos días, gracias","Goedemorgen, bedankt"],["Muchas gracias","Heel erg bedankt"]]},
+ {id:"u1l2",icon:"🙋",title:"Ik heet…",tip:"Me llamo betekent letterlijk 'ik noem mezelf'. Encantado zegt een man, encantada een vrouw.",words:[["me llamo","ik heet"],["soy","ik ben"],["de los Países Bajos","uit Nederland"],["encantado","aangenaam"],["¿cómo te llamas?","hoe heet je?"],["¿de dónde eres?","waar kom je vandaan?"]],sentences:[["Me llamo Mitchel","Ik heet Mitchel"],["Soy de los Países Bajos","Ik kom uit Nederland"],["Encantado, me llamo Mitchel","Aangenaam, ik heet Mitchel"]]},
+ {id:"u1l3",icon:"🙏",title:"Beleefd blijven",tip:"Perdón gebruik je als je iemand aanspreekt of je verontschuldigt. De nada is het antwoord op gracias.",words:[["sí","ja"],["no","nee"],["perdón","pardon / sorry"],["de nada","graag gedaan"],["hasta luego","tot later"],["adiós","dag / tot ziens"]],sentences:[["Perdón, ¿qué tal?","Pardon, hoe gaat het?"],["Hasta luego, gracias","Tot later, bedankt"],["No, gracias","Nee, bedankt"]]}
+]},
+{id:"u2",icon:"🍽️",title:"Unit 2 · Eten & drinken",desc:"Bestel als een local",orange:true,lessons:[
+ {id:"u2l1",icon:"☕",title:"Drinken & ontbijt",tip:"El is 'de/het' voor mannelijke woorden, la voor vrouwelijke. Leer ze altijd samen met het woord.",words:[["el agua","het water"],["el café","de koffie"],["el té","de thee"],["la leche","de melk"],["el pan","het brood"],["el queso","de kaas"]],sentences:[["Quiero un café","Ik wil een koffie"],["El pan y el queso","Het brood en de kaas"],["Bebo agua","Ik drink water"]]},
+ {id:"u2l2",icon:"🍎",title:"Fruit & hoofdgerecht",tip:"Una is 'een' bij vrouwelijke woorden, un bij mannelijke: una manzana, un plátano.",words:[["la manzana","de appel"],["el plátano","de banaan"],["la naranja","de sinaasappel"],["el arroz","de rijst"],["el pollo","de kip"],["el pescado","de vis"]],sentences:[["Como una manzana","Ik eet een appel"],["Quiero pollo con arroz","Ik wil kip met rijst"],["El pescado es bueno","De vis is lekker"]]},
+ {id:"u2l3",icon:"🧾",title:"In het restaurant",tip:"La cuenta, por favor is dé zin om af te rekenen. Delicioso verandert mee: la cena es deliciosa.",words:[["el desayuno","het ontbijt"],["la comida","de lunch / het eten"],["la cena","het avondeten"],["el restaurante","het restaurant"],["la cuenta","de rekening"],["delicioso","heerlijk"]],sentences:[["La cuenta, por favor","De rekening, alsjeblieft"],["La cena es deliciosa","Het avondeten is heerlijk"],["El desayuno es bueno","Het ontbijt is lekker"]]}
+]},
+{id:"u3",icon:"🔢",title:"Unit 3 · Getallen & tijd",desc:"Tellen en de klok",lessons:[
+ {id:"u3l1",icon:"1️⃣",title:"Tellen tot 6",tip:"Uno wordt un voor een mannelijk woord: un café. Zonder woord erachter zeg je uno.",words:[["uno","een"],["dos","twee"],["tres","drie"],["cuatro","vier"],["cinco","vijf"],["seis","zes"]],sentences:[["Tengo dos cafés","Ik heb twee koffie"],["Son tres euros","Het is drie euro"],["Quiero cinco manzanas","Ik wil vijf appels"]]},
+ {id:"u3l2",icon:"🕗",title:"Tellen tot 12",tip:"De tijd zeg je met son las: son las ocho = het is acht uur. Alleen bij één uur: es la una.",words:[["siete","zeven"],["ocho","acht"],["nueve","negen"],["diez","tien"],["once","elf"],["doce","twaalf"]],sentences:[["Son las ocho","Het is acht uur"],["Tengo diez euros","Ik heb tien euro"],["Son las doce","Het is twaalf uur"]]},
+ {id:"u3l3",icon:"📅",title:"Vandaag & morgen",tip:"Let op: mañana betekent zowel 'morgen' als 'de ochtend'. Mañana por la mañana = morgen in de ochtend.",words:[["hoy","vandaag"],["mañana","morgen"],["ayer","gisteren"],["la mañana","de ochtend"],["la tarde","de middag / avond"],["la noche","de nacht"]],sentences:[["Mañana por la mañana","Morgen in de ochtend"],["Hoy por la tarde","Vandaag in de middag"],["Ayer por la noche","Gisteren in de avond"]]}
+]},
+{id:"u4",icon:"👨‍👩‍👧",title:"Unit 4 · Familie & mensen",desc:"Over de mensen om je heen",orange:true,lessons:[
+ {id:"u4l1",icon:"👩",title:"Mijn gezin",tip:"Mi betekent 'mijn': mi madre, mi padre. In het meervoud wordt het mis: mis padres.",words:[["la madre","de moeder"],["el padre","de vader"],["el hermano","de broer"],["la hermana","de zus"],["el hijo","de zoon"],["la hija","de dochter"]],sentences:[["Mi madre es buena","Mijn moeder is aardig"],["Tengo un hermano","Ik heb een broer"],["Mi hermana y mi padre","Mijn zus en mijn vader"]]},
+ {id:"u4l2",icon:"🧑‍🤝‍🧑",title:"Vrienden & mensen",tip:"Woorden op -o zijn meestal mannelijk, op -a vrouwelijk: el amigo, la amiga.",words:[["el amigo","de vriend"],["la amiga","de vriendin"],["el hombre","de man"],["la mujer","de vrouw"],["el niño","de jongen / het kind"],["la niña","het meisje"]],sentences:[["Mi amigo es de España","Mijn vriend komt uit Spanje"],["La mujer y el hombre","De vrouw en de man"],["Tengo una amiga","Ik heb een vriendin"]]},
+ {id:"u4l3",icon:"👵",title:"De hele familie",tip:"Los padres betekent 'de ouders', ook al is padre 'vader'. Zo werkt het vaak in het Spaans.",words:[["la familia","de familie"],["los padres","de ouders"],["el abuelo","de opa"],["la abuela","de oma"],["el novio","de vriend (relatie)"],["la novia","de vriendin (relatie)"]],sentences:[["Mi familia es grande","Mijn familie is groot"],["Mis padres están aquí","Mijn ouders zijn hier"],["Mi abuela es buena","Mijn oma is aardig"]]}
+]},
+{id:"u5",icon:"🧳",title:"Unit 5 · Reizen & plekken",desc:"Vind je weg in Spanje",lessons:[
+ {id:"u5l1",icon:"🏖️",title:"Plekken",tip:"Está betekent 'bevindt zich': el hotel está en la ciudad. Voor plekken gebruik je estar, niet ser.",words:[["la casa","het huis"],["la calle","de straat"],["la ciudad","de stad"],["la playa","het strand"],["el hotel","het hotel"],["la estación","het station"]],sentences:[["El hotel está en la ciudad","Het hotel is in de stad"],["La playa es bonita","Het strand is mooi"],["Mi casa está en esta calle","Mijn huis is in deze straat"]]},
+ {id:"u5l2",icon:"🚆",title:"Vervoer",tip:"Met vervoer zeg je en: voy en tren, voy en coche. Alleen te voet is anders: a pie.",words:[["el tren","de trein"],["el avión","het vliegtuig"],["el coche","de auto"],["el autobús","de bus"],["la bicicleta","de fiets"],["a pie","te voet"]],sentences:[["Voy en tren","Ik ga met de trein"],["El avión es rápido","Het vliegtuig is snel"],["Voy a pie","Ik ga te voet"]]},
+ {id:"u5l3",icon:"🧭",title:"De weg vragen",tip:"¿Dónde está…? is je beste vriend op reis: ¿Dónde está la playa? = Waar is het strand?",words:[["¿dónde está…?","waar is…?"],["a la izquierda","links / linksaf"],["a la derecha","rechts / rechtsaf"],["recto","rechtdoor"],["cerca","dichtbij"],["lejos","ver weg"]],sentences:[["¿Dónde está el hotel?","Waar is het hotel?"],["A la izquierda, por favor","Linksaf, alsjeblieft"],["La playa está cerca","Het strand is dichtbij"]]}
+]},
+{id:"u6",icon:"💪",title:"Unit 6 · Basiswerkwoorden",desc:"Zeg wat je wilt en doet",orange:true,lessons:[
+ {id:"u6l1",icon:"⭐",title:"De belangrijkste zes",tip:"Soy = ik ben (wie/wat je bent), estoy = ik ben (waar/hoe je je voelt). Dat verschil is typisch Spaans.",words:[["quiero","ik wil"],["tengo","ik heb"],["soy","ik ben (wie ik ben)"],["estoy","ik ben (waar / hoe ik me voel)"],["voy","ik ga"],["como","ik eet"]],sentences:[["Quiero agua","Ik wil water"],["Tengo un coche","Ik heb een auto"],["Voy a la playa","Ik ga naar het strand"]]},
+ {id:"u6l2",icon:"🗣️",title:"Dagelijkse werkwoorden",tip:"Veel werkwoorden eindigen op -o in de ik-vorm: hablo, vivo, trabajo, estudio.",words:[["bebo","ik drink"],["hablo","ik spreek"],["vivo","ik woon"],["trabajo","ik werk"],["estudio","ik leer / studeer"],["necesito","ik heb nodig"]],sentences:[["Hablo español","Ik spreek Spaans"],["Vivo en los Países Bajos","Ik woon in Nederland"],["Necesito ayuda","Ik heb hulp nodig"]]},
+ {id:"u6l3",icon:"🚀",title:"Kunnen & willen",tip:"Me gusta el café betekent letterlijk 'de koffie bevalt mij'. Zo zeg je dat je iets lekker of leuk vindt.",words:[["puedo","ik kan"],["sé","ik weet"],["me gusta","ik vind leuk / lekker"],["quiero ir","ik wil gaan"],["tengo que","ik moet"],["voy a","ik ga … (toekomst)"]],sentences:[["Puedo hablar español","Ik kan Spaans spreken"],["Me gusta el café","Ik vind koffie lekker"],["Tengo que trabajar","Ik moet werken"]]}
+]}
+];
+const ALL_LESSONS=UNITS.flatMap(u=>u.lessons.map(l=>({...l,unit:u})));
+const LESSON_BY_ID=Object.fromEntries(ALL_LESSONS.map(l=>[l.id,l]));
+
+/* ---------- Dex teksten: 3 varianten per scenario ---------- */
+const DEX={
+ greeting:["¡Hola Mitchel! Klaar voor een lesje Spaans? 🇪🇸","Buenos días! Kleine les, grote winst.","Hola! Ik heb de koffie al klaarstaan. ☕"],
+ start:["¡Vamos! Jij kunt dit.","Rustig aan, woord voor woord.","Nieuwe les, nieuwe superkracht. 💪"],
+ streak3:["Drie op rij! Je gaat als een trein. 🚆","¡Muy bien! Dit wordt een streak.","Kijk jou gaan, Spanje komt dichterbij."],
+ wrong:["Bijna! Fouten horen erbij.","Geen stress, deze komt zo nog een keer terug.","Oeps, maar nu onthoud je hem juist beter."],
+ done:["¡Excelente! Les in de pocket. ⭐","Klaar! Dat verdient een siësta.","Muy bien, Mitchel. Op naar de volgende!"],
+ streakDay:["Streak behouden, lekker bezig! 🔥","Weer een dag Spaans, top.","Consistentie wint altijd."],
+ hearts:["Hartjes op, even pauze. Oefenen kan altijd!","Rustig aan, morgen zijn je hartjes terug.","Geen paniek, herhalen levert hartjes op."],
+ tap:["¡Hola! Tik nog eens als je me mist. 🤖","Spaans leren is net fitness: elke dag een beetje.","¿Qué tal? Met mij gaat het excelente.","Wist je dat 'ojalá' uit het Arabisch komt?","¡Tú puedes! Jij kunt dit."]
+};
+let bubbleTimer=null;
+function dexSay(scenario){
+  const arr=DEX[scenario]||DEX.tap;
+  const txt=arr[Math.floor(Math.random()*arr.length)];
+  const b=document.getElementById('bubble');
+  b.textContent=txt;b.classList.add('show');
+  clearTimeout(bubbleTimer);
+  bubbleTimer=setTimeout(()=>b.classList.remove('show'),3800);
+}
+document.getElementById('dexImg').addEventListener('click',()=>dexSay('tap'));
+
+/* ---------- State ---------- */
+const KEY="spaans-met-dex-v1";
+const todayStr=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+function defaultState(){return{v:1,xp:0,hearts:5,heartsDate:todayStr(),streak:0,lastDay:null,dailyDate:todayStr(),dailyXp:0,goal:30,completed:{},mistakes:{},learned:{}}}
+let S;
+try{S=Object.assign(defaultState(),JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){S=defaultState()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function rollDay(){
+  const t=todayStr();
+  if(S.dailyDate!==t){S.dailyDate=t;S.dailyXp=0}
+  if(S.heartsDate!==t){S.heartsDate=t;S.hearts=5}
+  save();
+}
+rollDay();
+function addXp(n){
+  rollDay();
+  const t=todayStr();
+  if(S.lastDay!==t){
+    const y=new Date();y.setDate(y.getDate()-1);
+    const yStr=y.getFullYear()+"-"+String(y.getMonth()+1).padStart(2,"0")+"-"+String(y.getDate()).padStart(2,"0");
+    S.streak=(S.lastDay===yStr)?S.streak+1:1;
+    S.lastDay=t;
+    setTimeout(()=>dexSay('streakDay'),600);
+  }
+  S.xp+=n;S.dailyXp+=n;save();renderStats();
+}
+function renderStats(){
+  document.getElementById('streak').textContent=S.streak;
+  document.getElementById('xp').textContent=S.xp;
+  document.getElementById('hearts').textContent=S.hearts;
+  document.getElementById('goalText').textContent=S.dailyXp+" / "+S.goal+" XP";
+  document.getElementById('goalFill').style.width=Math.min(100,S.dailyXp/S.goal*100)+"%";
+  const mc=Object.keys(S.mistakes).length;
+  document.querySelectorAll('#tabs button').forEach(b=>{
+    b.classList.toggle('active',b.dataset.tab===tab);
+    const old=b.querySelector('.badge');if(old)old.remove();
+    if(b.dataset.tab==='review'&&mc>0){const s=document.createElement('span');s.className='badge';s.textContent=mc;b.appendChild(s)}
+  });
+}
+
+/* ---------- Helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function norm(s){return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[¿?¡!.,;:]/g,'').replace(/\s+/g,' ').trim()}
+function seededShuffle(arr,seed){
+  const a=arr.slice();let x=seed||7;
+  const rnd=()=>{x=(x*1103515245+12345)%2147483648;return x/2147483648};
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+  return a;
+}
+function speak(text){
+  try{
+    if(!('speechSynthesis' in window))return false;
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text.replace(/[¿¡]/g,''));
+    u.lang='es-ES';u.rate=0.88;
+    const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith('es'));
+    if(v)u.voice=v;
+    speechSynthesis.speak(u);return true;
+  }catch(e){return false}
+}
+const canSpeak='speechSynthesis' in window;
+
+/* ---------- Vragen bouwen ---------- */
+function distractors(lesson,correct,side,seed){
+  const pool=[];
+  lesson.unit.lessons.forEach(l=>l.words.forEach(w=>{if(w[side]!==correct&&!pool.includes(w[side]))pool.push(w[side])}));
+  return seededShuffle(pool,seed).slice(0,3);
+}
+function buildQuestions(lesson){
+  const w=lesson.words,s=lesson.sentences,qs=[];
+  const mc=(pair,dir,seed)=>({type:'mc',dir,es:pair[0],nl:pair[1],
+    prompt:dir==='es-nl'?pair[0]:pair[1],
+    answer:dir==='es-nl'?pair[1]:pair[0],
+    options:seededShuffle([dir==='es-nl'?pair[1]:pair[0],...distractors(lesson,dir==='es-nl'?pair[1]:pair[0],dir==='es-nl'?1:0,seed)],seed+3)});
+  qs.push(mc(w[0],'es-nl',11));
+  qs.push(mc(w[1],'nl-es',22));
+  qs.push({type:'listen',es:w[2][0],nl:w[2][1],answer:w[2][1],
+    options:seededShuffle([w[2][1],...distractors(lesson,w[2][1],1,33)],36)});
+  qs.push({type:'type',es:w[3][0],nl:w[3][1],prompt:w[3][1],answer:w[3][0]});
+  qs.push({type:'build',sentence:true,es:s[0][0],nl:s[0][1],prompt:s[0][1],answer:s[0][0]});
+  qs.push(mc(w[4],'es-nl',44));
+  qs.push(mc(w[5],'nl-es',55));
+  qs.push({type:'build',sentence:true,es:s[1][0],nl:s[1][1],prompt:s[1][1],answer:s[1][0]});
+  qs.push({type:'type',es:w[0][0],nl:w[0][1],prompt:w[0][1],answer:w[0][0]});
+  qs.push({type:'listen',sentence:true,es:s[2][0],nl:s[2][1],answer:s[2][1],
+    options:seededShuffle([s[2][1],...seededShuffle(lesson.unit.lessons.flatMap(l=>l.sentences.map(x=>x[1])).filter(x=>x!==s[2][1]),66).slice(0,3)],69)});
+  return qs;
+}
+function buildReviewQuestions(){
+  const items=Object.values(S.mistakes);
+  const source=items.length?items:Object.entries(S.learned).map(([es,nl])=>({es,nl}));
+  const picked=seededShuffle(source,Date.now()%100000).slice(0,10);
+  const allWords=ALL_LESSONS.flatMap(l=>l.words);
+  return picked.map((it,i)=>{
+    if(i%3===2)return{type:'type',es:it.es,nl:it.nl,prompt:it.nl,answer:it.es,review:true};
+    const dir=i%2===0?'es-nl':'nl-es';
+    const side=dir==='es-nl'?1:0,correct=dir==='es-nl'?it.nl:it.es;
+    const pool=[...new Set(allWords.map(w=>w[side]).filter(x=>x!==correct))];
+    return{type:'mc',dir,es:it.es,nl:it.nl,prompt:dir==='es-nl'?it.es:it.nl,answer:correct,
+      options:seededShuffle([correct,...seededShuffle(pool,Date.now()%9999+i).slice(0,3)],i+5),review:true};
+  });
+}
+
+/* ---------- Schermen ---------- */
+let tab='learn';
+function isUnlocked(idx){return idx===0||!!S.completed[ALL_LESSONS[idx-1].id]||!!S.completed[ALL_LESSONS[idx].id]}
+function render(){
+  renderStats();
+  const el=$('#screen');
+  if(tab==='learn'){
+    let idx=0,html='';
+    UNITS.forEach(u=>{
+      html+='<div class="unit'+(u.orange?' orange':'')+'"><h2>'+u.icon+' '+esc(u.title)+'</h2><p>'+esc(u.desc)+'</p></div><div class="path">';
+      u.lessons.forEach(l=>{
+        const done=!!S.completed[l.id],unlocked=isUnlocked(idx);
+        const cls=done?'done':(unlocked?'current':'locked');
+        html+='<div class="lessonwrap"><button class="node '+cls+'" data-lesson="'+l.id+'" '+(unlocked?'':'disabled')+' aria-label="'+esc(l.title)+'">'+(done?'✓':(unlocked?l.icon:'🔒'))+'</button>'
+          +'<div class="ltitle">'+esc(l.title)+'</div><div class="lmeta">'+(done?'Voltooid ⭐':(unlocked?'Tik om te starten':'Nog vergrendeld'))+'</div></div>';
+        idx++;
+      });
+      html+='</div>';
+    });
+    html+='<div class="version">Versie 1 · 21 december 2026</div>';
+    el.innerHTML=html;
+    el.querySelectorAll('[data-lesson]').forEach(b=>b.addEventListener('click',()=>startLesson(b.dataset.lesson)));
+  }
+  else if(tab==='review'){
+    const n=Object.keys(S.mistakes).length;
+    el.innerHTML='<div class="card center"><div class="huge">🔁</div><h2>Herhalen</h2>'
+      +(n?'<p class="muted">Je hebt <b>'+n+'</b> woord'+(n===1?'':'en')+' om te herhalen. Goed antwoorden haalt ze van de lijst en levert hartjes op.</p>'
+          :'<p class="muted">Geen fouten om te herhalen. Oefen gerust met woorden die je al geleerd hebt.</p>')
+      +'<button class="bigbtn orange" id="reviewBtn">Start herhaling</button></div>'
+      +'<div class="version">Versie 1 · 21 december 2026</div>';
+    $('#reviewBtn').addEventListener('click',startReview);
+  }
+  else if(tab==='words'){
+    const entries=Object.entries(S.learned);
+    el.innerHTML='<h2>📖 Mijn woorden ('+entries.length+')</h2>'
+      +(entries.length?'<input type="text" class="search" id="wordSearch" placeholder="Zoek een woord…"><div id="wordList"></div>'
+        :'<div class="card center"><div class="huge">🌱</div><p class="muted">Nog geen woorden geleerd. Doe je eerste les, dan verschijnen ze hier.</p></div>')
+      +'<div class="version">Versie 1 · 21 december 2026</div>';
+    if(entries.length){
+      const draw=q=>{
+        const list=entries.filter(([es,nl])=>!q||norm(es).includes(norm(q))||norm(nl).includes(norm(q)));
+        $('#wordList').innerHTML=list.length?list.map(([es,nl])=>'<div class="word"><div><b>'+esc(es)+'</b><small>'+esc(nl)+'</small></div><button data-say="'+esc(es)+'" aria-label="Uitspraak">🔊</button></div>').join('')
+          :'<p class="muted center">Niets gevonden.</p>';
+        $('#wordList').querySelectorAll('[data-say]').forEach(b=>b.addEventListener('click',()=>speak(b.dataset.say)));
+      };
+      draw('');
+      $('#wordSearch').addEventListener('input',e=>draw(e.target.value));
+    }
+  }
+  else{
+    const done=Object.keys(S.completed).length;
+    el.innerHTML='<div class="card"><h2>👤 Mijn voortgang</h2>'
+      +'<p>⭐ '+S.xp+' XP totaal<br>🔥 '+S.streak+' dag'+(S.streak===1?'':'en')+' streak<br>📚 '+done+' van '+ALL_LESSONS.length+' lessen voltooid<br>📖 '+Object.keys(S.learned).length+' woorden geleerd</p></div>'
+      +'<div class="card"><h3>🎯 Dagdoel</h3><select id="goalSel">'
+      +[10,20,30,50].map(g=>'<option value="'+g+'"'+(S.goal===g?' selected':'')+'>'+g+' XP per dag</option>').join('')
+      +'</select></div>'
+      +'<div class="card"><h3>💾 Back-up</h3><p class="muted">Je voortgang staat alleen op deze telefoon. Exporteer hem om te bewaren of met Dex te delen.</p>'
+      +'<button class="bigbtn" id="exportBtn">⬇️ Exporteer voortgang</button>'
+      +'<button class="bigbtn ghost" id="importBtn">⬆️ Importeer voortgang</button>'
+      +'<input type="file" id="importFile" accept="application/json,.json" style="display:none"></div>'
+      +'<div class="card"><h3>📱 Op beginscherm zetten</h3><p class="muted">Open deze pagina in Safari, tik op Delen en kies “Zet op beginscherm”. Open de app daarna altijd via dat icoon.</p></div>'
+      +'<button class="bigbtn ghost" id="resetBtn">Voortgang wissen</button>'
+      +'<div class="version">Spaans met Dex · Versie 1 · 21 december 2026</div>';
+    $('#goalSel').addEventListener('change',e=>{S.goal=+e.target.value;save();renderStats()});
+    $('#exportBtn').addEventListener('click',()=>{
+      const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+      a.download='spaans-met-dex-voortgang.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+    });
+    $('#importBtn').addEventListener('click',()=>$('#importFile').click());
+    $('#importFile').addEventListener('change',e=>{
+      const f=e.target.files[0];if(!f)return;
+      f.text().then(t=>{
+        try{
+          const data=JSON.parse(t);
+          if(typeof data!=='object'||!data||!('xp' in data))throw new Error('ongeldig');
+          S=Object.assign(defaultState(),data);rollDay();save();render();
+          alert('Voortgang geïmporteerd. ¡Bienvenido de vuelta!');
+        }catch(err){alert('Dit bestand kon ik niet lezen. Kies een eerder geëxporteerd JSON-bestand.')}
+      });
+    });
+    $('#resetBtn').addEventListener('click',()=>{
+      if(confirm('Weet je zeker dat je alle voortgang wilt wissen?')){S=defaultState();save();render()}
+    });
+  }
+}
+document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.tab;window.scrollTo(0,0);render()}));
+
+/* ---------- Les-engine ---------- */
+let session=null;
+function startLesson(id){
+  rollDay();
+  if(S.hearts<=0){heartsOverlay(()=>{S.hearts=5;save();startLesson(id)});return}
+  const lesson=LESSON_BY_ID[id];
+  session={kind:'lesson',lesson,queue:buildQuestions(lesson),total:10,done:0,correct:0,mistakes:0,goodStreak:0,selected:null,built:[],checked:false};
+  openLesson();dexSay('start');
+}
+function startReview(){
+  const qs=buildReviewQuestions();
+  if(!qs.length){alert('Doe eerst een les, dan kun je hier herhalen.');return}
+  session={kind:'review',lesson:null,queue:qs,total:qs.length,done:0,correct:0,mistakes:0,goodStreak:0,selected:null,built:[],checked:false};
+  openLesson();dexSay('start');
+}
+function openLesson(){
+  $('#app').style.display='none';
+  const lv=$('#lessonView');lv.style.display='flex';
+  $('#dex').classList.add('inlesson');
+  showQuestion();
+}
+function closeLesson(){
+  session=null;
+  $('#lessonView').style.display='none';
+  $('#app').style.display='block';
+  $('#dex').classList.remove('inlesson');
+  render();
+}
+$('#stopBtn').addEventListener('click',()=>{
+  if(session&&session.done>0&&!confirm('Les stoppen? Je voortgang in deze les gaat verloren.'))return;
+  closeLesson();
+});
+function heartsOverlay(onRestart){
+  dexSay('hearts');
+  $('#overlay').innerHTML='<div class="overlay"><div class="sheet"><div class="huge">💔</div><h2>Hartjes op!</h2>'
+    +'<p>Even pauze. Oefen je fouten om hartjes terug te verdienen, begin de les opnieuw, of wacht tot morgen: dan zijn je hartjes weer vol.</p>'
+    +'<button class="bigbtn orange" id="ovReview">🔁 Oefenen voor hartjes</button>'
+    +'<button class="bigbtn ghost" id="ovRestart">Les opnieuw beginnen</button>'
+    +'<button class="bigbtn ghost" id="ovStop">Stoppen, morgen verder</button></div></div>';
+  $('#ovReview').addEventListener('click',()=>{$('#overlay').innerHTML='';closeLesson();tab='review';render();startReview()});
+  $('#ovRestart').addEventListener('click',()=>{$('#overlay').innerHTML='';if(onRestart)onRestart()});
+  $('#ovStop').addEventListener('click',()=>{$('#overlay').innerHTML='';closeLesson()});
+}
+function currentQ(){return session.queue[0]}
+function showQuestion(){
+  const q=currentQ();
+  if(!q){finishSession();return}
+  session.selected=null;session.built=[];session.checked=false;
+  $('#lessonHearts').textContent=S.hearts;
+  $('#lessonFill').style.width=(session.done/session.total*100)+'%';
+  const body=$('#lessonBody'),foot=$('#lessonFooter');
+  foot.className='footer';
+  let html='';
+  if(q.type==='mc'){
+    html='<div class="qtype">'+(q.dir==='es-nl'?'Wat betekent dit?':'Hoe zeg je dit in het Spaans?')+'</div>'
+      +'<div class="prompt">'+esc(q.prompt)+(q.dir==='es-nl'?' <button class="speak" style="width:46px;height:46px;font-size:21px;vertical-align:middle" id="sayPrompt">🔊</button>':'')+'</div>'
+      +q.options.map(o=>'<button class="opt" data-opt="'+esc(o)+'">'+esc(o)+'</button>').join('');
+  }else if(q.type==='listen'){
+    html='<div class="qtype">Luister en kies de vertaling</div>'
+      +'<div class="prompt"><button class="speak" id="sayListen">🔊</button></div>'
+      +(canSpeak?'<p class="muted">Tik op de speaker en kies wat je hoort.</p>'
+        :'<p class="muted">Geluid werkt niet op dit apparaat, lees het woord: <b>'+esc(q.es)+'</b></p>')
+      +q.options.map(o=>'<button class="opt" data-opt="'+esc(o)+'">'+esc(o)+'</button>').join('');
+  }else if(q.type==='type'){
+    html='<div class="qtype">Typ het Spaanse woord</div>'
+      +'<div class="prompt">'+esc(q.prompt)+'</div>'
+      +'<input type="text" id="typeInput" autocomplete="off" autocapitalize="none" placeholder="Typ in het Spaans…">'
+      +'<p class="muted">Accenten mag je weglaten, ik toon de juiste spelling.</p>';
+  }else if(q.type==='build'){
+    const tokens=q.answer.replace(/[¿¡]/g,'').split(/\s+/);
+    const bank=seededShuffle(tokens.map((t,i)=>({t,i})),q.answer.length*13+session.done);
+    html='<div class="qtype">Bouw de Spaanse zin</div>'
+      +'<div class="prompt">'+esc(q.prompt)+'</div>'
+      +'<div class="buildzone" id="buildZone"></div>'
+      +'<div class="bank" id="bank">'+bank.map(x=>'<button class="chip" data-i="'+x.i+'" data-t="'+esc(x.t)+'">'+esc(x.t)+'</button>').join('')+'</div>'
+      +'<p class="muted">Tik de woorden in de goede volgorde. Tik nog eens om terug te leggen.</p>';
+  }
+  body.innerHTML=html;
+  foot.innerHTML='<button class="bigbtn" id="checkBtn" disabled>Controleer</button>';
+  const check=$('#checkBtn');
+  const enable=()=>{check.disabled=false};
+  body.querySelectorAll('[data-opt]').forEach(b=>b.addEventListener('click',()=>{
+    body.querySelectorAll('[data-opt]').forEach(x=>x.classList.remove('sel'));
+    b.classList.add('sel');session.selected=b.dataset.opt;enable();
+  }));
+  const sp=$('#sayPrompt');if(sp)sp.addEventListener('click',()=>speak(q.es));
+  const sl=$('#sayListen');if(sl){sl.addEventListener('click',()=>speak(q.es));setTimeout(()=>speak(q.es),350)}
+  const ti=$('#typeInput');
+  if(ti){ti.addEventListener('input',()=>{session.selected=ti.value;check.disabled=!ti.value.trim()});
+    ti.addEventListener('keydown',e=>{if(e.key==='Enter'&&ti.value.trim())checkAnswer()});
+    setTimeout(()=>ti.focus(),150)}
+  if(q.type==='build'){
+    const zone=$('#buildZone');
+    const drawZone=()=>{
+      zone.innerHTML=session.built.map((x,idx)=>'<button class="chip inzone" data-zone="'+idx+'">'+esc(x.t)+'</button>').join('');
+      zone.querySelectorAll('[data-zone]').forEach(c=>c.addEventListener('click',()=>{
+        const removed=session.built.splice(+c.dataset.zone,1)[0];
+        const bankBtn=body.querySelector('[data-i="'+removed.i+'"]');
+        if(bankBtn)bankBtn.classList.remove('used');
+        drawZone();check.disabled=session.built.length===0;
+      }));
+    };
+    body.querySelectorAll('#bank .chip').forEach(c=>c.addEventListener('click',()=>{
+      c.classList.add('used');
+      session.built.push({t:c.dataset.t,i:+c.dataset.i});
+      drawZone();enable();
+    }));
+  }
+  check.addEventListener('click',checkAnswer);
+  window.scrollTo(0,0);
+}
+function userAnswer(q){
+  if(q.type==='build')return session.built.map(x=>x.t).join(' ');
+  return session.selected||'';
+}
+function checkAnswer(){
+  if(!session||session.checked)return;
+  const q=currentQ();
+  const given=userAnswer(q);
+  if(!given.trim())return;
+  session.checked=true;
+  const ok=norm(given)===norm(q.answer);
+  const foot=$('#lessonFooter');
+  if(ok){
+    session.correct++;session.goodStreak++;
+    if(!q.sentence)S.learned[q.es]=q.nl;
+    if(q.review&&S.mistakes[q.es])delete S.mistakes[q.es];
+    if(session.kind==='review'&&session.correct%3===0&&S.hearts<5){S.hearts++}
+    if(session.goodStreak>0&&session.goodStreak%3===0)dexSay('streak3');
+    foot.className='footer good';
+    foot.innerHTML='<div class="feedback">✅ ¡Muy bien!</div><div class="explain"><b>'+esc(q.es)+'</b> = '+esc(q.nl)
+      +(q.type==='type'?' &nbsp;Let op de spelling met accenten.':'')+'</div>'
+      +'<button class="bigbtn" id="nextBtn">Doorgaan</button>';
+  }else{
+    session.mistakes++;session.goodStreak=0;
+    S.mistakes[q.es]={es:q.es,nl:q.nl,count:((S.mistakes[q.es]||{}).count||0)+1};
+    if(session.kind==='lesson'){S.hearts=Math.max(0,S.hearts-1)}
+    dexSay('wrong');
+    foot.className='footer bad';
+    foot.innerHTML='<div class="feedback">❌ Bijna!</div><div class="explain">Het juiste antwoord is <b>'+esc(q.answer)+'</b>.'
+      +'<br><b>'+esc(q.es)+'</b> = '+esc(q.nl)
+      +(session.kind==='lesson'&&!q.repeated?'<br>Deze vraag komt aan het einde nog een keer terug.':'')+'</div>'
+      +'<button class="bigbtn orange" id="nextBtn">Begrepen, door</button>';
+    if(session.kind==='lesson'&&!q.repeated){
+      session.queue.push({...q,repeated:true});
+      session.total++;
+    }
+  }
+  save();renderStats();
+  $('#lessonHearts').textContent=S.hearts;
+  $('#nextBtn').addEventListener('click',()=>{
+    session.queue.shift();session.done++;
+    if(session.kind==='lesson'&&S.hearts<=0&&session.queue.length){
+      const lessonId=session.lesson.id;
+      heartsOverlay(()=>{S.hearts=5;save();startLesson(lessonId)});
+      return;
+    }
+    showQuestion();
+  });
+  $('#nextBtn').focus();
+}
+function finishSession(){
+  const isLesson=session.kind==='lesson';
+  const perfect=session.mistakes===0;
+  const xp=isLesson?(perfect?12:10):5;
+  if(isLesson){
+    S.completed[session.lesson.id]={date:todayStr(),xp,perfect};
+    session.lesson.words.forEach(([es,nl])=>{S.learned[es]=nl});
+    save();
+  }
+  addXp(xp);
+  dexSay('done');
+  $('#lessonFill').style.width='100%';
+  $('#lessonBody').innerHTML='<div class="center" style="padding-top:36px"><div class="huge">'+(perfect?'🏆':'🎉')+'</div>'
+    +'<h2>'+(isLesson?'Les voltooid!':'Herhaling klaar!')+'</h2>'
+    +'<p class="muted">'+(perfect?'Foutloos, ¡excelente!':'Goed bezig, blijven oefenen.')+'</p>'
+    +(isLesson&&session.lesson.tip?'<div class="card" style="text-align:left"><b>💡 Dex-tip</b><br>'+esc(session.lesson.tip)+'</div>':'')
+    +'<div class="card"><b>+'+xp+' XP</b> &nbsp;·&nbsp; 🔥 '+S.streak+' dag'+(S.streak===1?'':'en')+' streak &nbsp;·&nbsp; ❤️ '+S.hearts+'</div></div>';
+  const foot=$('#lessonFooter');foot.className='footer';
+  foot.innerHTML='<button class="bigbtn" id="finishBtn">Klaar</button>';
+  $('#finishBtn').addEventListener('click',closeLesson);
+}
+
+render();
+setTimeout(()=>dexSay('greeting'),500);
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>

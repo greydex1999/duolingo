@@ -41,8 +41,8 @@ main{padding:16px}
 .bigbtn{display:block;width:100%;border:0;border-bottom:5px solid rgba(0,0,0,.18);border-radius:16px;padding:16px;font-size:17px;font-weight:900;background:var(--green);color:#fff;cursor:pointer;margin:10px 0}
 .bigbtn.orange{background:var(--orange2)} .bigbtn.ghost{background:#fff;color:var(--green);border:2px solid var(--line);border-bottom-width:5px}
 .bigbtn:disabled{opacity:.45}
-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(480px,100%);background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);z-index:30;padding-bottom:env(safe-area-inset-bottom)}
-nav button{border:0;background:none;padding:10px 2px 12px;font-size:12px;font-weight:800;color:var(--muted);cursor:pointer;position:relative}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(480px,100%);background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);z-index:30;padding-bottom:env(safe-area-inset-bottom)}
+nav button{border:0;background:none;padding:10px 2px 12px;font-size:11px;font-weight:800;color:var(--muted);cursor:pointer;position:relative}
 nav button span{display:block;font-size:23px} nav button.active{color:var(--green)}
 .badge{position:absolute;top:5px;right:calc(50% - 24px);background:var(--red);color:#fff;border-radius:999px;min-width:20px;height:20px;font-size:11px;display:grid;place-items:center;padding:0 5px}
 /* Les */
@@ -82,6 +82,16 @@ select{font-size:16px;padding:12px;border-radius:12px;border:2px solid var(--lin
 #dex img{width:58px;height:58px;border-radius:50%;object-fit:cover;border:3px solid #fff;box-shadow:0 5px 16px rgba(0,0,0,.25);pointer-events:auto;cursor:pointer;background:#fff}
 #bubble{max-width:210px;background:#fff;border:2px solid var(--line);border-radius:16px 16px 4px 16px;padding:10px 12px;font-size:13px;font-weight:700;line-height:1.35;box-shadow:0 5px 16px rgba(0,0,0,.12);opacity:0;transform:translateY(6px);transition:.25s}
 #bubble.show{opacity:1;transform:none}
+.micwrap{text-align:center;margin:18px 0 8px}
+.micbtn{width:104px;height:104px;border-radius:50%;border:0;border-bottom:7px solid rgba(0,0,0,.18);background:linear-gradient(135deg,var(--orange),var(--orange2));color:#fff;font-size:48px;cursor:pointer;box-shadow:0 8px 20px rgba(234,88,12,.28)}
+.micbtn.listening{background:linear-gradient(135deg,#ef4444,#dc2626);animation:pulse 1s infinite}
+.micbtn:disabled{opacity:.45}
+.transcript{min-height:58px;background:#fff;border:2px dashed var(--line);border-radius:16px;padding:14px;font-size:18px;font-weight:750;text-align:center;margin:14px 0}
+.transcript.heard{border-style:solid;border-color:var(--green2);background:var(--goodbg)}
+.speakmsg{border-radius:16px;padding:14px;line-height:1.45;margin:12px 0;font-size:15px}
+.speakmsg.warn{background:#fffbeb;border:1px solid #fde68a}
+.speakmsg.almost{background:var(--redbg);border:1px solid #fecaca}
+.scorebar{display:flex;justify-content:space-between;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-weight:850;margin-bottom:8px}
 @media(max-width:380px){.lessonwrap:nth-child(4n+2){transform:translateX(-44px)}.lessonwrap:nth-child(4n+4){transform:translateX(44px)}.stats{font-size:12px}.pill{padding:5px 7px}}
 </style>
 </head>
@@ -105,6 +115,7 @@ select{font-size:16px;padding:12px;border-radius:12px;border:2px solid var(--lin
   <main id="screen"></main>
   <nav id="tabs">
     <button data-tab="learn"><span>🗺️</span>Leren</button>
+    <button data-tab="speak"><span>🎤</span>Spreken</button>
     <button data-tab="review"><span>🔁</span>Herhalen</button>
     <button data-tab="words"><span>📖</span>Woorden</button>
     <button data-tab="more"><span>👤</span>Meer</button>
@@ -174,6 +185,8 @@ const DEX={
  done:["¡Excelente! Les in de pocket. ⭐","Klaar! Dat verdient een siësta.","Muy bien, Mitchel. Op naar de volgende!"],
  streakDay:["Streak behouden, lekker bezig! 🔥","Weer een dag Spaans, top.","Consistentie wint altijd."],
  hearts:["Hartjes op, even pauze. Oefenen kan altijd!","Rustig aan, morgen zijn je hartjes terug.","Geen paniek, herhalen levert hartjes op."],
+ speakGood:["¡Perfecto! Dat klonk als een echte Spanjaard. 🎤","Muy bien uitgesproken, Mitchel!","Kijk, je mond leert het ook. ¡Excelente!"],
+ speakAlmost:["Bijna! Luister nog eens en probeer opnieuw. 👂","Close! Nog een keer, rustig en duidelijk.","Net niet, maar je zit er dichtbij. ¡Otra vez!"],
  tap:["¡Hola! Tik nog eens als je me mist. 🤖","Spaans leren is net fitness: elke dag een beetje.","¿Qué tal? Met mij gaat het excelente.","Wist je dat 'ojalá' uit het Arabisch komt?","¡Tú puedes! Jij kunt dit."]
 };
 let bubbleTimer=null;
@@ -190,7 +203,7 @@ document.getElementById('dexImg').addEventListener('click',()=>dexSay('tap'));
 /* ---------- State ---------- */
 const KEY="spaans-met-dex-v1";
 const todayStr=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
-function defaultState(){return{v:1,xp:0,hearts:5,heartsDate:todayStr(),streak:0,lastDay:null,dailyDate:todayStr(),dailyXp:0,goal:30,completed:{},mistakes:{},learned:{}}}
+function defaultState(){return{v:2,xp:0,hearts:5,heartsDate:todayStr(),streak:0,lastDay:null,dailyDate:todayStr(),dailyXp:0,goal:30,completed:{},mistakes:{},learned:{},speakCorrect:0,speakSessions:0}}
 let S;
 try{S=Object.assign(defaultState(),JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){S=defaultState()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -249,6 +262,9 @@ function speak(text){
   }catch(e){return false}
 }
 const canSpeak='speechSynthesis' in window;
+function getSpeechRec(){try{return window.SpeechRecognition||window.webkitSpeechRecognition||null}catch(e){return null}}
+let activeRec=null;
+function stopRec(){try{if(activeRec)activeRec.stop()}catch(e){}activeRec=null}
 
 /* ---------- Vragen bouwen ---------- */
 function distractors(lesson,correct,side,seed){
@@ -268,6 +284,7 @@ function buildQuestions(lesson){
     options:seededShuffle([w[2][1],...distractors(lesson,w[2][1],1,33)],36)});
   qs.push({type:'type',es:w[3][0],nl:w[3][1],prompt:w[3][1],answer:w[3][0]});
   qs.push({type:'build',sentence:true,es:s[0][0],nl:s[0][1],prompt:s[0][1],answer:s[0][0]});
+  qs.push({type:'speak',sentence:true,es:s[0][0],nl:s[0][1],prompt:s[0][0],answer:s[0][0]});
   qs.push(mc(w[4],'es-nl',44));
   qs.push(mc(w[5],'nl-es',55));
   qs.push({type:'build',sentence:true,es:s[1][0],nl:s[1][1],prompt:s[1][1],answer:s[1][0]});
@@ -310,9 +327,21 @@ function render(){
       });
       html+='</div>';
     });
-    html+='<div class="version">Versie 1 · 21 december 2026</div>';
+    html+='<div class="version">Versie 2 · 21 december 2026</div>';
     el.innerHTML=html;
     el.querySelectorAll('[data-lesson]').forEach(b=>b.addEventListener('click',()=>startLesson(b.dataset.lesson)));
+  }
+  else if(tab==='speak'){
+    const items=speakPracticeItems();
+    el.innerHTML='<div class="card center"><div class="huge">🎤</div><h2>Spreken oefenen</h2>'
+      +'<p class="muted">Zeg Spaanse zinnen hardop na en hoor meteen of het klopt. '
+      +(Object.keys(S.completed).length?'We oefenen met zinnen uit je lessen.':'We beginnen met de zinnen uit les 1.')
+      +'<br>Je krijgt een voorbeeld om eerst te luisteren, en overslaan kan altijd.</p>'
+      +'<p><b>'+items.length+'</b> zinnen klaar om te oefenen</p>'
+      +'<button class="bigbtn orange" id="speakBtn">🎤 Start spreken</button>'
+      +(getSpeechRec()?'':'<p class="muted">Let op: microfoonherkenning werkt niet in deze browser. Open de app in Safari op je iPhone, of gebruik de zelfcheck-knop in de oefening.</p>')
+      +'</div><div class="version">Versie 2 · 21 december 2026</div>';
+    $('#speakBtn').addEventListener('click',startSpeakPractice);
   }
   else if(tab==='review'){
     const n=Object.keys(S.mistakes).length;
@@ -320,7 +349,7 @@ function render(){
       +(n?'<p class="muted">Je hebt <b>'+n+'</b> woord'+(n===1?'':'en')+' om te herhalen. Goed antwoorden haalt ze van de lijst en levert hartjes op.</p>'
           :'<p class="muted">Geen fouten om te herhalen. Oefen gerust met woorden die je al geleerd hebt.</p>')
       +'<button class="bigbtn orange" id="reviewBtn">Start herhaling</button></div>'
-      +'<div class="version">Versie 1 · 21 december 2026</div>';
+      +'<div class="version">Versie 2 · 21 december 2026</div>';
     $('#reviewBtn').addEventListener('click',startReview);
   }
   else if(tab==='words'){
@@ -328,7 +357,7 @@ function render(){
     el.innerHTML='<h2>📖 Mijn woorden ('+entries.length+')</h2>'
       +(entries.length?'<input type="text" class="search" id="wordSearch" placeholder="Zoek een woord…"><div id="wordList"></div>'
         :'<div class="card center"><div class="huge">🌱</div><p class="muted">Nog geen woorden geleerd. Doe je eerste les, dan verschijnen ze hier.</p></div>')
-      +'<div class="version">Versie 1 · 21 december 2026</div>';
+      +'<div class="version">Versie 2 · 21 december 2026</div>';
     if(entries.length){
       const draw=q=>{
         const list=entries.filter(([es,nl])=>!q||norm(es).includes(norm(q))||norm(nl).includes(norm(q)));
@@ -343,7 +372,7 @@ function render(){
   else{
     const done=Object.keys(S.completed).length;
     el.innerHTML='<div class="card"><h2>👤 Mijn voortgang</h2>'
-      +'<p>⭐ '+S.xp+' XP totaal<br>🔥 '+S.streak+' dag'+(S.streak===1?'':'en')+' streak<br>📚 '+done+' van '+ALL_LESSONS.length+' lessen voltooid<br>📖 '+Object.keys(S.learned).length+' woorden geleerd</p></div>'
+      +'<p>⭐ '+S.xp+' XP totaal<br>🔥 '+S.streak+' dag'+(S.streak===1?'':'en')+' streak<br>📚 '+done+' van '+ALL_LESSONS.length+' lessen voltooid<br>📖 '+Object.keys(S.learned).length+' woorden geleerd<br>🎤 '+(S.speakCorrect||0)+' zin'+((S.speakCorrect||0)===1?'':'nen')+' goed uitgesproken</p></div>'
       +'<div class="card"><h3>🎯 Dagdoel</h3><select id="goalSel">'
       +[10,20,30,50].map(g=>'<option value="'+g+'"'+(S.goal===g?' selected':'')+'>'+g+' XP per dag</option>').join('')
       +'</select></div>'
@@ -353,7 +382,7 @@ function render(){
       +'<input type="file" id="importFile" accept="application/json,.json" style="display:none"></div>'
       +'<div class="card"><h3>📱 Op beginscherm zetten</h3><p class="muted">Open deze pagina in Safari, tik op Delen en kies “Zet op beginscherm”. Open de app daarna altijd via dat icoon.</p></div>'
       +'<button class="bigbtn ghost" id="resetBtn">Voortgang wissen</button>'
-      +'<div class="version">Spaans met Dex · Versie 1 · 21 december 2026</div>';
+      +'<div class="version">Spaans met Dex · Versie 2 · 21 december 2026</div>';
     $('#goalSel').addEventListener('change',e=>{S.goal=+e.target.value;save();renderStats()});
     $('#exportBtn').addEventListener('click',()=>{
       const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
@@ -385,22 +414,39 @@ function startLesson(id){
   rollDay();
   if(S.hearts<=0){heartsOverlay(()=>{S.hearts=5;save();startLesson(id)});return}
   const lesson=LESSON_BY_ID[id];
-  session={kind:'lesson',lesson,queue:buildQuestions(lesson),total:10,done:0,correct:0,mistakes:0,goodStreak:0,selected:null,built:[],checked:false};
+  const qs=buildQuestions(lesson);
+  session={kind:'lesson',lesson,queue:qs,total:qs.length,done:0,correct:0,mistakes:0,skipped:0,goodStreak:0,selected:null,built:[],checked:false};
   openLesson();dexSay('start');
 }
 function startReview(){
   const qs=buildReviewQuestions();
   if(!qs.length){alert('Doe eerst een les, dan kun je hier herhalen.');return}
-  session={kind:'review',lesson:null,queue:qs,total:qs.length,done:0,correct:0,mistakes:0,goodStreak:0,selected:null,built:[],checked:false};
+  session={kind:'review',lesson:null,queue:qs,total:qs.length,done:0,correct:0,mistakes:0,skipped:0,goodStreak:0,selected:null,built:[],checked:false};
+  openLesson();dexSay('start');
+}
+function speakPracticeItems(){
+  const doneLessons=ALL_LESSONS.filter(l=>S.completed[l.id]);
+  const pool=doneLessons.length?ALL_LESSONS.filter((l,i)=>S.completed[l.id]||isUnlocked(i)):[ALL_LESSONS[0]];
+  const seen=new Set(),items=[];
+  pool.forEach(l=>l.sentences.forEach(([es,nl])=>{if(!seen.has(es)){seen.add(es);items.push({es,nl})}}));
+  return items;
+}
+function startSpeakPractice(){
+  const items=seededShuffle(speakPracticeItems(),Date.now()%100000).slice(0,8);
+  if(!items.length)return;
+  const qs=items.map(it=>({type:'speak',sentence:true,practice:true,es:it.es,nl:it.nl,prompt:it.es,answer:it.es}));
+  session={kind:'speak',lesson:null,queue:qs,total:qs.length,done:0,correct:0,mistakes:0,skipped:0,goodStreak:0,selected:null,built:[],checked:false};
   openLesson();dexSay('start');
 }
 function openLesson(){
   $('#app').style.display='none';
+  document.querySelector('.hearts').style.visibility=(session&&session.kind==='speak')?'hidden':'visible';
   const lv=$('#lessonView');lv.style.display='flex';
   $('#dex').classList.add('inlesson');
   showQuestion();
 }
 function closeLesson(){
+  stopRec();
   session=null;
   $('#lessonView').style.display='none';
   $('#app').style.display='block';
@@ -408,7 +454,8 @@ function closeLesson(){
   render();
 }
 $('#stopBtn').addEventListener('click',()=>{
-  if(session&&session.done>0&&!confirm('Les stoppen? Je voortgang in deze les gaat verloren.'))return;
+  stopRec();
+  if(session&&session.done>0&&!confirm('Stoppen? Je voortgang in deze sessie gaat verloren.'))return;
   closeLesson();
 });
 function heartsOverlay(onRestart){
@@ -424,6 +471,7 @@ function heartsOverlay(onRestart){
 }
 function currentQ(){return session.queue[0]}
 function showQuestion(){
+  stopRec();
   const q=currentQ();
   if(!q){finishSession();return}
   session.selected=null;session.built=[];session.checked=false;
@@ -455,6 +503,28 @@ function showQuestion(){
       +'<div class="buildzone" id="buildZone"></div>'
       +'<div class="bank" id="bank">'+bank.map(x=>'<button class="chip" data-i="'+x.i+'" data-t="'+esc(x.t)+'">'+esc(x.t)+'</button>').join('')+'</div>'
       +'<p class="muted">Tik de woorden in de goede volgorde. Tik nog eens om terug te leggen.</p>';
+  }
+  if(q.type==='speak'){
+    const supported=!!getSpeechRec();
+    html='<div class="qtype">🎤 Zeg het hardop na</div>'
+      +(session.kind==='speak'?'<div class="scorebar"><span>⭐ Score: '+session.correct+' goed</span><span>'+(session.done+1)+' / '+session.total+'</span></div>':'')
+      +'<div class="prompt">'+esc(q.es)+' <button class="speak" style="width:46px;height:46px;font-size:21px;vertical-align:middle" id="sayExample" aria-label="Luister naar voorbeeld">🔊</button></div>'
+      +'<p class="muted">Betekenis: <b>'+esc(q.nl)+'</b>. Luister eerst naar het voorbeeld, tik dan op de microfoon en zeg het na.</p>'
+      +(supported
+        ?'<div class="micwrap"><button class="micbtn" id="micBtn" aria-label="Microfoon starten">🎤</button><div class="muted" id="micLabel">Tik en spreek</div></div>'
+          +'<div class="transcript" id="transcript" aria-live="polite">Hier zie je wat ik hoor…</div>'
+        :'<div class="speakmsg warn"><b>Spreken werkt niet in deze browser.</b><br>Microfoonherkenning is hier niet beschikbaar, bijvoorbeeld in de beginscherm-app. Open deze app in <b>Safari</b> op je iPhone om echt met de microfoon te oefenen. Hier kun je jezelf controleren:</div>')
+      +'<div id="speakMsg"></div>'
+      +'<div id="speakFallback" style="display:'+(supported?'none':'block')+'">'
+      +'<button class="bigbtn ghost" id="selfCheckBtn">✅ Ik heb het hardop gezegd (zelfcheck)</button></div>';
+    body.innerHTML=html;
+    foot.innerHTML='<button class="bigbtn ghost" id="skipBtn">Overslaan</button>';
+    const ex=$('#sayExample');if(ex)ex.addEventListener('click',()=>speak(q.es));
+    $('#skipBtn').addEventListener('click',skipQuestion);
+    const sc=$('#selfCheckBtn');if(sc)sc.addEventListener('click',()=>finishSpeakQuestion('',true));
+    const mic=$('#micBtn');if(mic)mic.addEventListener('click',()=>toggleMic(q));
+    window.scrollTo(0,0);
+    return;
   }
   body.innerHTML=html;
   foot.innerHTML='<button class="bigbtn" id="checkBtn" disabled>Controleer</button>';
@@ -489,6 +559,109 @@ function showQuestion(){
   }
   check.addEventListener('click',checkAnswer);
   window.scrollTo(0,0);
+}
+function advanceQuestion(){
+  session.queue.shift();session.done++;
+  if(session.kind==='lesson'&&S.hearts<=0&&session.queue.length){
+    const lessonId=session.lesson.id;
+    heartsOverlay(()=>{S.hearts=5;save();startLesson(lessonId)});
+    return;
+  }
+  showQuestion();
+}
+function skipQuestion(){
+  if(!session||session.checked)return;
+  stopRec();
+  session.skipped=(session.skipped||0)+1;
+  advanceQuestion();
+}
+function finishSpeakQuestion(heard,selfCheck){
+  if(!session||session.checked)return;
+  const q=currentQ();
+  session.checked=true;
+  stopRec();
+  session.correct++;session.goodStreak++;
+  S.speakCorrect=(S.speakCorrect||0)+1;
+  if(session.goodStreak>0&&session.goodStreak%3===0)dexSay('streak3');else dexSay('speakGood');
+  save();renderStats();
+  const mic=$('#micBtn');if(mic)mic.disabled=true;
+  const foot=$('#lessonFooter');
+  foot.className='footer good';
+  foot.innerHTML='<div class="feedback">✅ '+(selfCheck?'Zelfcheck genoteerd, goed bezig!':'¡Muy bien! Goed uitgesproken!')+'</div>'
+    +'<div class="explain">'+(selfCheck?'Je hebt het zelf gecontroleerd. ':'Ik hoorde: “'+esc(heard)+'”<br>')
+    +'<b>'+esc(q.es)+'</b> = '+esc(q.nl)+'</div>'
+    +'<button class="bigbtn" id="nextBtn">Doorgaan</button>';
+  $('#nextBtn').addEventListener('click',advanceQuestion);
+  $('#nextBtn').focus();
+}
+function speakAlmost(q,heard){
+  dexSay('speakAlmost');
+  const msg=$('#speakMsg');
+  if(msg)msg.innerHTML='<div class="speakmsg almost"><b>Bijna!</b> Ik hoorde: “'+esc(heard||'…')+'”<br>Het doel is: <b>'+esc(q.es)+'</b><br>Luister nog eens naar het voorbeeld en probeer opnieuw. Dit kost geen hartje.</div>';
+  const label=$('#micLabel');if(label)label.textContent='Tik en probeer opnieuw';
+}
+function toggleMic(q){
+  if(activeRec){stopRec();const mic=$('#micBtn');if(mic)mic.classList.remove('listening');
+    const label=$('#micLabel');if(label)label.textContent='Tik en spreek';return}
+  const Rec=getSpeechRec();
+  if(!Rec)return;
+  let rec;
+  try{rec=new Rec()}catch(e){showMicProblem('De microfoon kon niet starten op dit apparaat.');return}
+  rec.lang='es-ES';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=3;
+  const mic=$('#micBtn'),label=$('#micLabel'),box=$('#transcript'),msg=$('#speakMsg');
+  if(msg)msg.innerHTML='';
+  let gotFinal=false;
+  rec.onresult=(ev)=>{
+    let interim='',finals=[];
+    for(let i=ev.resultIndex;i<ev.results.length;i++){
+      const r=ev.results[i];
+      if(r.isFinal){for(let j=0;j<r.length;j++)finals.push(r[j].transcript)}
+      else interim+=r[0].transcript;
+    }
+    const shown=(finals[0]||interim||'').trim();
+    if(box&&shown){box.textContent='“'+shown+'”';box.classList.add('heard')}
+    if(finals.length&&!gotFinal){
+      gotFinal=true;
+      const match=finals.find(t=>norm(t)===norm(q.answer));
+      if(match)finishSpeakQuestion(match.trim(),false);
+      else speakAlmost(q,(finals[0]||'').trim());
+    }
+  };
+  rec.onerror=(ev)=>{
+    const err=(ev&&ev.error)||'';
+    if(err==='not-allowed'||err==='service-not-allowed'){
+      showMicProblem('De microfoon is geweigerd. Sta hem toe via de melding in Safari, of ga op je iPhone naar Instellingen → Safari → Microfoon en kies “Vragen” of “Sta toe”. Daarna kun je het opnieuw proberen, of gebruik de zelfcheck hieronder.');
+    }else if(err==='no-speech'){
+      if(label)label.textContent='Ik hoorde niets, tik en probeer opnieuw';
+    }else if(err==='audio-capture'){
+      showMicProblem('Ik kan geen microfoon vinden op dit apparaat. Gebruik de zelfcheck hieronder of sla de vraag over.');
+    }else if(err==='network'){
+      showMicProblem('Spraakherkenning heeft internet nodig en dat lukte nu niet. Probeer het opnieuw of gebruik de zelfcheck hieronder.');
+    }else if(err!=='aborted'){
+      if(label)label.textContent='Dat ging mis, tik en probeer opnieuw';
+    }
+  };
+  rec.onend=()=>{
+    if(activeRec===rec)activeRec=null;
+    if(mic)mic.classList.remove('listening');
+    if(label&&!session.checked&&label.textContent==='Ik luister… zeg het maar')label.textContent='Tik en spreek';
+  };
+  activeRec=rec;
+  try{
+    rec.start();
+    if(mic)mic.classList.add('listening');
+    if(label)label.textContent='Ik luister… zeg het maar';
+    if(box){box.textContent='Ik luister…';box.classList.remove('heard')}
+  }catch(e){
+    activeRec=null;
+    showMicProblem('De microfoon kon niet starten. Probeer het opnieuw, of gebruik de zelfcheck hieronder.');
+  }
+}
+function showMicProblem(text){
+  const msg=$('#speakMsg');
+  if(msg)msg.innerHTML='<div class="speakmsg warn"><b>Microfoon-probleem.</b><br>'+esc(text)+'</div>';
+  const fb=$('#speakFallback');if(fb)fb.style.display='block';
+  const label=$('#micLabel');if(label)label.textContent='Tik om opnieuw te proberen';
 }
 function userAnswer(q){
   if(q.type==='build')return session.built.map(x=>x.t).join(' ');
@@ -529,34 +702,30 @@ function checkAnswer(){
   }
   save();renderStats();
   $('#lessonHearts').textContent=S.hearts;
-  $('#nextBtn').addEventListener('click',()=>{
-    session.queue.shift();session.done++;
-    if(session.kind==='lesson'&&S.hearts<=0&&session.queue.length){
-      const lessonId=session.lesson.id;
-      heartsOverlay(()=>{S.hearts=5;save();startLesson(lessonId)});
-      return;
-    }
-    showQuestion();
-  });
+  $('#nextBtn').addEventListener('click',advanceQuestion);
   $('#nextBtn').focus();
 }
 function finishSession(){
+  stopRec();
   const isLesson=session.kind==='lesson';
-  const perfect=session.mistakes===0;
-  const xp=isLesson?(perfect?12:10):5;
+  const isSpeak=session.kind==='speak';
+  const perfect=session.mistakes===0&&!(session.skipped>0);
+  const xp=isLesson?(perfect?12:10):(isSpeak?Math.min(5,session.correct):5);
+  if(isSpeak){S.speakSessions=(S.speakSessions||0)+1;save()}
   if(isLesson){
     S.completed[session.lesson.id]={date:todayStr(),xp,perfect};
     session.lesson.words.forEach(([es,nl])=>{S.learned[es]=nl});
     save();
   }
-  addXp(xp);
+  if(xp>0)addXp(xp);else renderStats();
   dexSay('done');
   $('#lessonFill').style.width='100%';
   $('#lessonBody').innerHTML='<div class="center" style="padding-top:36px"><div class="huge">'+(perfect?'🏆':'🎉')+'</div>'
-    +'<h2>'+(isLesson?'Les voltooid!':'Herhaling klaar!')+'</h2>'
-    +'<p class="muted">'+(perfect?'Foutloos, ¡excelente!':'Goed bezig, blijven oefenen.')+'</p>'
+    +'<h2>'+(isLesson?'Les voltooid!':(isSpeak?'Spreken klaar!':'Herhaling klaar!'))+'</h2>'
+    +'<p class="muted">'+(isSpeak?('Score: <b>'+session.correct+' goed</b> van '+session.total+(session.skipped?' · '+session.skipped+' overgeslagen':'')+'. '+(session.correct>=session.total?'Alles goed, ¡excelente!':'Goed bezig, blijven oefenen.'))
+      :(perfect?'Foutloos, ¡excelente!':'Goed bezig, blijven oefenen.'))+'</p>'
     +(isLesson&&session.lesson.tip?'<div class="card" style="text-align:left"><b>💡 Dex-tip</b><br>'+esc(session.lesson.tip)+'</div>':'')
-    +'<div class="card"><b>+'+xp+' XP</b> &nbsp;·&nbsp; 🔥 '+S.streak+' dag'+(S.streak===1?'':'en')+' streak &nbsp;·&nbsp; ❤️ '+S.hearts+'</div></div>';
+    +'<div class="card">'+(xp>0?'<b>+'+xp+' XP</b>':'<b>Geen XP deze keer</b>')+' &nbsp;·&nbsp; 🔥 '+S.streak+' dag'+(S.streak===1?'':'en')+' streak &nbsp;·&nbsp; ❤️ '+S.hearts+'</div></div>';
   const foot=$('#lessonFooter');foot.className='footer';
   foot.innerHTML='<button class="bigbtn" id="finishBtn">Klaar</button>';
   $('#finishBtn').addEventListener('click',closeLesson);
